@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SNEAKO - Login</title>
+    <!-- Tailwind & Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        .font-playfair { font-family: 'Playfair Display', serif; }
+        .font-inter { font-family: 'Inter', sans-serif; }
+        .bg-beige-input { background: #E3D3BE; } 
+        .text-sneako-brown { color: #4B3621; }
+        .text-sneako-gold { color: #C8A97E; }
+        .bg-sneako-gold { background-color: #C8A97E; }
+    </style>
+</head>
+<body class="bg-[#F8F5F0] font-inter min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="h-20 w-full flex justify-between items-center px-8 lg:px-12 bg-[#F8F5F0]">
+        <!-- Used Inter 20.4px from your CSS -->
+        <h1 class="font-inter text-[20.4px] font-bold text-sneako-brown tracking-tight">SNEAKO</h1>
+        <a href="/signup" class="bg-sneako-gold text-white px-6 py-2 rounded-full text-[13.6px] font-medium tracking-wide hover:opacity-90 transition">Sign Up</a>
+    </nav>
+
+    <main class="flex flex-1 flex-col lg:flex-row">
+        <!-- Left Section: Image with dark overlay from your CSS -->
+        <div class="hidden lg:flex w-1/2 relative bg-cover bg-center" 
+             style="background-image: url('/images/7567-BLACK_563984ef-59ec-4bf9-a5ce-651b0705f088.webp');">
+             <!-- The 20% black tint you had in Figma -->
+             <div class="absolute inset-0 bg-black/20"></div>
+        </div>
+
+        <!-- Right Section: Form Container -->
+        <div class="w-full lg:w-1/2 flex items-center justify-center p-6 lg:p-0">
+            <!-- The White Card (Width 382.4px) -->
+            <div class="bg-white w-full max-w-[382px] p-10 rounded-xl shadow-lg relative">
+                
+                <h2 class="text-[25.5px] font-bold text-sneako-brown mb-2">Welcome Back</h2>
+                <p class="text-[13.6px] text-[#4B5563] mb-8">
+                    Sign in to access your Luxe & Co account.
+                </p>
+
+                <!-- Login Form -->
+                <form action="/login" method="POST" class="space-y-4">
+                    <!-- Email -->
+                    <div>
+                        <label class="text-[11.9px] font-medium text-sneako-brown block mb-1">Email Address</label>
+                        <input type="email" name="email" placeholder="you@example.com" required 
+                               class="w-full h-[49.6px] px-4 rounded-lg bg-beige-input outline-none text-[#4B3621] placeholder-[#A89A8C]">
+                    </div>
+
+                    <!-- Password -->
+                    <div>
+                        <label class="text-[11.9px] font-medium text-sneako-brown block mb-1">Password</label>
+                        <input type="password" name="password" placeholder="••••••••" required 
+                               class="w-full h-[49.6px] px-4 rounded-lg bg-beige-input outline-none text-[#4B3621] placeholder-[#A89A8C]">
+                    </div>
+
+                    <!-- Login Button -->
+                    <button type="submit" class="w-full h-[48px] bg-[#1E1E1E] text-white rounded-lg font-medium text-[13.6px] mt-2 transition hover:bg-black">
+                        Login
+                    </button>
+                </form>
+
+                <!-- Divider & Footer Links -->
+                <div class="mt-6 text-center">
+                    <p class="text-black font-medium text-[11.9px] mb-4">or</p>
+                    
+                    <!-- Dark Google Button -->
+                    <button type="button" class="w-full h-[48px] bg-[#1E1E1E] text-white rounded-lg font-medium text-[13.6px] flex items-center justify-center gap-3 transition hover:bg-black mb-6">
+                        continue with Google
+                        <img src="https://www.gstatic.com/images/branding/product/1x/gsa_512dp.png" alt="Google" class="w-5 h-5 bg-white rounded-full p-0.5">
+                    </button>
+
+                    <div class="flex flex-col items-center gap-2">
+                        <a href="#" class="text-[11.9px] text-sneako-brown hover:underline">Forgot your password?</a>
+                        <p class="text-[11.9px] text-[#4B5563]">
+                            New to Luxe & Co? <a href="/signup" class="text-sneako-gold font-medium ml-1">Sign Up</a>
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+</body>
+</html>
