@@ -25,6 +25,16 @@ app.get('/signup',(req,res)=>{
     res.render('signup')
 });
 
+app.get('/', (req, res) => {
+    res.render('landing');
+});
+// Logged-in Home Route
+app.get('/home', (req, res) => {
+    // Grabs the name from the URL, or defaults to 'User'
+    const userName = req.query.name || 'User'; 
+    res.render('home', { user: { fullName: userName } });
+});
+
 const PORT=process.env.PORT || 3000;
 
 

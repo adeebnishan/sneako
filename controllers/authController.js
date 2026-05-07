@@ -76,7 +76,7 @@ exports.loginUser = async (req, res) => {
         }
 
         // Send them to the dashboard
-        res.render('home', { user: user });
+        res.redirect('/home?name=' + encodeURIComponent(user.fullName));
 
     } catch (error) {
         console.error(error);
