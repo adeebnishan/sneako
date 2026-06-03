@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>My Addresses - SNEAKO</title>
+    
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <script>
+        tailwind.config = {
+          theme: {
+            extend: {
+              fontFamily: {
+                sans: ['Hanken Grotesk', 'sans-serif'],
+              },
+              colors: {
+                'brand-brown': '#4d3b2b',
+                'brand-dark': '#1a1a1a',
+                'brand-bg': '#fcfaf7',
+              }
+            }
+          }
+        }
+    </script>
+    <style>
+        body {
+          font-family: 'Hanken Grotesk', sans-serif;
+          background-color: #fcfaf7;
+        }
+        .sidebar-item { transition: all 0.2s ease; }
+        .sidebar-item.active { background-color: #1a1a1a; color: white; }
+        .address-card { box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
+    </style>
+</head>
+<body class="text-brand-dark min-h-screen">
+
+    <header class="bg-brand-brown text-white py-4 px-8 flex items-center justify-between sticky top-0 z-50">
+        <div class="flex items-center">
+            <a href="/home" class="text-2xl font-bold tracking-tighter mr-12">SNEAKO</a>
+            <nav class="hidden md:flex space-x-8 text-sm font-medium">
+                <a class="hover:opacity-80" href="/shop?category=men">Men's Collection</a>
+                <a class="hover:opacity-80" href="/shop?category=women">Women's Collection</a>
+                <a class="hover:opacity-80" href="/shop?category=kids">Kids Collection</a>
+            </nav>
+        </div>
+        <div class="flex items-center space-x-6">
+            <div class="relative hidden sm:block">
+                <input class="bg-white text-black rounded-full px-6 py-2 pr-12 w-64 border-none focus:ring-2 focus:ring-brand-brown text-sm" placeholder="Search..." type="text"/>
+                <div class="absolute right-4 top-1/2 -translate-y-1/2 text-brand-dark">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <a href="/wishlist" class="hover:opacity-80">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+                        <path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                    </svg>
+                </a>
+                <a href="/cart" class="hover:opacity-80">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+                        <path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                    </svg>
+                </a>
+                <a href="/profile" class="hover:opacity-80">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+                        <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex min-h-[calc(100vh-80px)]">
+        <aside class="w-64 bg-white border-r border-gray-100 flex-shrink-0 pt-10">
+            <nav class="px-4 space-y-2">
+                <a class="sidebar-item block py-3 px-6 rounded-lg font-medium text-gray-500 hover:bg-gray-50" href="/profile">Personal Info</a>
+                <a class="sidebar-item block py-3 px-6 rounded-lg font-medium text-gray-500 hover:bg-gray-50" href="/orders">My Orders</a>
+                <a class="sidebar-item active block py-3 px-6 rounded-lg font-medium" href="/address">Address</a>
+                <a class="sidebar-item block py-3 px-6 rounded-lg font-medium text-gray-500 hover:bg-gray-50" href="/wallet">Wallet</a>
+            </nav>
+        </aside>
+
+        <main class="flex-grow p-12 bg-brand-bg">
+            <div class="max-w-6xl mx-auto">
+                
+                <div class="mb-10">
+                    <h1 class="text-4xl font-bold text-brand-brown mb-3">My Addresses</h1>
+                    <p class="text-gray-600 text-lg">Manage your saved delivery addresses.</p>
+                </div>
+
+                <div class="flex justify-end mb-8">
+                    <a href="/address/add" class="bg-brand-dark text-white px-8 py-4 rounded-xl flex items-center space-x-2 font-medium hover:opacity-90 transition-opacity">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+                            <path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                        </svg>
+                        <span>Add New Address</span>
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <% if (addresses && addresses.length > 0) { %>
+                        <% addresses.forEach(addr => { %>
+                            <div class="address-card bg-white rounded-2xl p-8 relative flex flex-col justify-between h-64 border border-gray-50">
+                                <div>
+                                    <div class="flex justify-between items-start mb-2">
+                                        <h3 class="text-xl font-bold"><%= addr.fullName %></h3>
+                                        <% if (addr.isDefault) { %>
+                                            <span class="bg-brand-dark text-white text-xs px-4 py-1.5 rounded-full font-medium">Default</span>
+                                        <% } %>
+                                    </div>
+                                    <p class="text-gray-600 font-medium"><%= addr.phone %></p>
+                                    <div class="mt-4 text-gray-600 leading-relaxed text-sm">
+                                        <p><%= addr.houseName || addr.addressLine1 %></p>
+                                        <p><%= addr.city %>, <%= addr.state %> - <%= addr.pincode %></p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-12 mt-4 pt-4 border-t border-gray-50">
+                                    <a href="/address/edit/<%= addr._id %>" class="text-gray-600 font-medium hover:text-brand-dark transition-colors text-sm">Edit</a>
+                                    <button onclick="deleteAddress('<%= addr._id %>')" class="text-gray-600 font-medium hover:text-red-500 transition-colors text-sm">Delete</button>
+                                </div>
+                            </div>
+                        <% }) %>
+                    <% } else { %>
+                        <div class="col-span-1 md:col-span-2 bg-white rounded-2xl p-12 text-center border border-gray-100 text-gray-400 italic">
+                            No saved addresses found. Click "Add New Address" to save one.
+                        </div>
+                    <% } %>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        async function deleteAddress(addressId) {
+            const result = await Swal.fire({
+                title: 'Are you sure?',
+                text: "You want to delete this address?",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#1a1a1a', 
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!'
+            });
+
+            if (result.isConfirmed) {
+                try {
+                    const response = await fetch(`/address/delete/${addressId}`, { method: 'DELETE' });
+                    const resData = await response.json();
+                    
+                    if (resData.success) {
+                        await Swal.fire({
+                            title: 'Deleted!',
+                            text: 'Your address has been removed.',
+                            icon: 'success',
+                            confirmButtonColor: '#1a1a1a'
+                        });
+                        window.location.reload();
+                    } else {
+                        Swal.fire('Error!', resData.message || "Failed to delete address.", 'error');
+                    }
+                } catch (err) {
+                    console.error("Error deleting address:", err);
+                    Swal.fire('Error!', 'Something went wrong.', 'error');
+                }
+            }
+        }
+    </script>
+</body>
+</html>

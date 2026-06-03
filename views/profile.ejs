@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>SNEAKO - My Profile</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <script>
+        tailwind.config = {
+          theme: {
+            extend: {
+              fontFamily: { sans: ['Inter', 'sans-serif'] },
+              colors: {
+                brand: {
+                  brown: '#5b4a3a',
+                  bg: '#f6f4f0',
+                  sidebar: '#1a1a1a',
+                  lightbrown: '#dcc6ab',
+                  inputborder: '#c4aa8b'
+                }
+              }
+            }
+          }
+        }
+    </script>
+    <style>
+        body { background-color: #f6f4f0; }
+        .active-link { background-color: #1a1a1a !important; color: white !important; }
+    </style>
+</head>
+<body class="font-sans text-gray-800 antialiased min-h-screen flex flex-col">
+
+    <header class="bg-brand-brown text-white py-4 px-8 flex items-center justify-between shadow-md">
+        <div class="flex items-center">
+            <a class="text-2xl font-bold tracking-wider" href="/home">SNEAKO</a>
+        </div>
+        <nav class="hidden md:flex space-x-8 text-sm font-medium opacity-90">
+            <a class="hover:text-white transition" href="/shop?category=men">Men's Collection</a>
+            <a class="hover:text-white transition" href="/shop?category=women">Women's Collection</a>
+            <a class="hover:text-white transition" href="/shop?category=kids">Kids Collection</a>
+        </nav>
+        <div class="flex items-center space-x-6">
+            <div class="flex space-x-4 text-lg opacity-90">
+                <a href="/wishlist" class="hover:text-white transition"><i class="far fa-heart"></i></a>
+                <a href="/cart" class="hover:text-white transition"><i class="fas fa-shopping-cart"></i></a>
+                <a href="/profile" class="text-white"><i class="fas fa-user"></i></a>
+            </div>
+            <a href="/logout" class="bg-brand-lightbrown hover:bg-opacity-90 text-brand-brown font-medium py-2 px-4 rounded-md flex items-center space-x-2 transition text-sm">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="flex-grow flex justify-center py-10 px-4 md:px-8 max-w-[1400px] mx-auto w-full gap-8">
+        
+        <aside class="w-64 bg-white rounded-xl p-4 shadow-sm h-fit sticky top-10 shrink-0">
+            <nav class="space-y-2">
+                <a class="flex items-center space-x-3 active-link py-3 px-4 rounded-lg font-medium transition" href="/profile">
+                    <i class="far fa-user w-5 text-center"></i>
+                    <span>Personal Info</span>
+                </a>
+                <a class="flex items-center space-x-3 text-gray-600 hover:bg-gray-50 py-3 px-4 rounded-lg font-medium transition" href="/orders">
+                    <i class="fas fa-box w-5 text-center"></i>
+                    <span>My Orders</span>
+                </a>
+                <a class="flex items-center space-x-3 text-gray-600 hover:bg-gray-50 py-3 px-4 rounded-lg font-medium transition" href="/address">
+                    <i class="fas fa-map-marker-alt w-5 text-center"></i>
+                    <span>Address</span>
+                </a>
+                <a class="flex items-center space-x-3 text-gray-600 hover:bg-gray-50 py-3 px-4 rounded-lg font-medium transition" href="/wallet">
+                    <i class="fas fa-wallet w-5 text-center"></i>
+                    <span>Wallet</span>
+                </a>
+            </nav>
+        </aside>
+
+        <section class="flex-grow bg-white rounded-xl shadow-sm p-8 max-w-4xl">
+            <div class="flex justify-between items-center mb-10">
+                <h1 class="text-2xl font-bold text-gray-800">Personal Information</h1>
+                <a href="/profile/edit" class="bg-brand-sidebar hover:bg-black text-white font-medium py-2.5 px-6 rounded-lg flex items-center space-x-2 transition text-sm">
+                    <i class="far fa-edit"></i>
+                    <span>Edit Profile</span>
+                </a>
+            </div>
+
+            <div class="flex justify-center mb-12">
+                <% if (user.profileImage) { %>
+                    <img src="<%= user.profileImage %>" alt="Profile Picture" class="w-32 h-32 rounded-full border-4 border-brand-lightbrown object-cover bg-gray-50 shadow-inner">
+                <% } else { %>
+                    <div class="w-32 h-32 rounded-full border-4 border-brand-lightbrown flex items-center justify-center bg-gray-50 text-5xl text-brand-brown shadow-inner">
+                        <%= user.fullName.charAt(0).toUpperCase() %>
+                    </div>
+                <% } %>
+            </div>
+
+            <div class="space-y-8">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 border-b border-gray-100 pb-6">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Full Name</label>
+                        <p class="text-lg font-medium text-gray-800"><%= user.fullName %></p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Email Address</label>
+                        <p class="text-lg font-medium text-gray-800"><%= user.email %></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 border-b border-gray-100 pb-6">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Phone</label>
+                        <p class="text-lg font-medium text-gray-800"><%= user.phone || 'Not provided' %></p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Gender</label>
+                        <p class="text-lg font-medium text-gray-800 capitalize"><%= user.gender || 'Not specified' %></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-12 bg-[#e6d9c6] rounded-xl p-8 flex flex-col items-center justify-center relative overflow-hidden border border-brand-lightbrown">
+                <div class="z-10 text-center">
+                    <p class="text-xs font-bold text-brand-brown uppercase tracking-widest mb-3">Your Referral Code</p>
+                    <div class="flex items-center space-x-3 bg-white bg-opacity-50 rounded-lg px-6 py-3 border border-brand-brown border-opacity-20 mb-4">
+                        <span class="font-mono text-xl font-bold text-brand-brown tracking-tighter" id="referralCode"><%= user.referralCode || 'SNEAKO-NEW' %></span>
+                        <button onclick="copyReferral()" class="text-brand-brown hover:text-black transition"><i class="far fa-copy text-lg"></i></button>
+                    </div>
+                    <p class="text-brand-brown font-medium text-sm">Share your code and both of you will get <span class="font-bold">₹1000</span> in wallet!</p>
+                </div>
+                <div class="absolute -right-4 -bottom-4 opacity-10">
+                    <i class="fas fa-gift text-9xl transform rotate-12"></i>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        function copyReferral() {
+            const code = document.getElementById('referralCode').innerText;
+            navigator.clipboard.writeText(code);
+            alert("Referral code copied to clipboard!");
+        }
+    </script>
+</body>
+</html>

@@ -4,102 +4,118 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SNEAKO - Signup</title>
-    <!-- Tailwind & Fonts -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         .font-playfair { font-family: 'Playfair Display', serif; }
         .font-inter { font-family: 'Inter', sans-serif; }
-        .bg-beige-input { background: #E3D3BE; } /* Your specific Figma input color */
+        .bg-beige-input { background: #E3D3BE; } 
         .text-sneako-brown { color: #4B3621; }
     </style>
 </head>
 <body class="bg-[#F8F5F0] font-inter min-h-screen flex flex-col">
 
-    <!-- Navbar (From your CSS: Height 80px, Background #F8F5F0) -->
     <nav class="h-20 w-full flex justify-between items-center px-12 bg-[#F8F5F0]">
         <h1 class="font-playfair text-[25.5px] font-bold text-sneako-brown tracking-tight">SNEAKO</h1>
         <a href="/login" class="bg-[#1E1E1E] text-white px-6 py-2 rounded-full text-[11.9px] font-medium tracking-wide">Login</a>
     </nav>
 
     <main class="flex flex-1 flex-col lg:flex-row">
-        <!-- Left Section: Image (Jace_Black_Formal_Shoes) -->
-      <div class="hidden lg:block w-1/2 relative bg-[#A88B6A]">
-    <img src="/images/Jace_Black_Formal_Shoes_For_Men.webp" alt="Sneako Premium Shoes" class="absolute inset-0 w-full h-full object-cover">
-</div>
+        <div class="hidden lg:block w-1/2 relative bg-[#A88B6A]">
+            <img src="/images/Jace_Black_Formal_Shoes_For_Men.webp" alt="Sneako Premium Shoes" class="absolute inset-0 w-full h-full object-cover">
+        </div>
 
-        <!-- Right Section: Form Container -->
         <div class="lg:w-1/2 w-full flex items-center justify-center p-6 lg:p-0">
-            <!-- The White Card (Width 415px in your CSS) -->
             <div class="bg-white w-full max-w-[415px] p-10 rounded-xl shadow-lg relative">
                 
-                <!-- Heading Section -->
                 <h2 class="text-[25.5px] font-bold text-sneako-brown mb-2">Create Your Account</h2>
-                <p class="text-[13.6px] text-[#4B5563] leading-6">
+                <p class="text-[13.6px] text-[#4B5563] leading-6 mb-6">
                     Join sneako and step into a world of <br> premium leather craftsmanship.
                 </p>
 
-                <!-- Form (Starts 168px from top of card) -->
-                <form action="/signup" method="POST" class="mt-8 space-y-4">
-                    <!-- Full Name -->
+                <% if (typeof error !== 'undefined' && error) { %>
+                    <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-2 mb-4 text-[12px]">
+                        <%= error %>
+                    </div>
+                <% } %>
+
+                <form action="/signup" method="POST" class="space-y-4">
                     <div>
                         <label class="text-[11.9px] font-medium text-sneako-brown block mb-1">Full Name</label>
-                        <input type="text" name="fullName" placeholder="john doe" required 
-                               class="w-full h-[48px] px-4 rounded-lg bg-beige-input outline-none text-[#D6C0B7] placeholder-[#D6C0B7]">
+                        <input type="text" name="fullName" placeholder="john doe" 
+                               class="w-full h-[48px] px-4 rounded-lg bg-beige-input outline-none text-sneako-brown placeholder-[#A89A8C]">
                     </div>
 
-                    <!-- Email -->
                     <div>
                         <label class="text-[11.9px] font-medium text-sneako-brown block mb-1">Email Address</label>
-                        <input type="email" name="email" placeholder="john@example.com" required 
-                               class="w-full h-[48px] px-4 rounded-lg bg-beige-input outline-none text-[#CCB2B2] placeholder-[#CCB2B2]">
+                        <input type="email" name="email" placeholder="john@example.com" 
+                               class="w-full h-[48px] px-4 rounded-lg bg-beige-input outline-none text-sneako-brown placeholder-[#A89A8C]">
                     </div>
 
-                    <!-- Passwords Grid -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
                             <label class="text-[11.9px] font-medium text-sneako-brown block mb-1">Password</label>
-                            <input type="password" name="password" placeholder="••••••••" required 
-                                   class="w-full h-[48px] px-4 rounded-lg bg-beige-input outline-none text-[#CCB2B2] placeholder-[#CCB2B2]">
+                            <div class="relative">
+                                <input id="signupPass" type="password" name="password" placeholder="••••••••" 
+                                       class="w-full h-[48px] px-4 pr-10 rounded-lg bg-beige-input outline-none text-sneako-brown placeholder-[#A89A8C]">
+                                <button type="button" onclick="togglePassword('signupPass', 'eyeIcon1')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-sneako-brown/60 hover:text-sneako-brown">
+                                    <i id="eyeIcon1" class="fas fa-eye"></i>
+                                </button>
+                            </div>
                         </div>
                         <div>
                             <label class="text-[11.9px] font-medium text-sneako-brown block mb-1">Confirm Password</label>
-                            <input type="password" name="confirmPassword" placeholder="••••••••" required 
-                                   class="w-full h-[48px] px-4 rounded-lg bg-beige-input outline-none text-[#CCB2B2] placeholder-[#CCB2B2]">
+                            <div class="relative">
+                                <input id="signupConfirm" type="password" name="confirmPassword" placeholder="••••••••" 
+                                       class="w-full h-[48px] px-4 pr-10 rounded-lg bg-beige-input outline-none text-sneako-brown placeholder-[#A89A8C]">
+                                <button type="button" onclick="togglePassword('signupConfirm', 'eyeIcon2')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-sneako-brown/60 hover:text-sneako-brown">
+                                    <i id="eyeIcon2" class="fas fa-eye"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Referral Code -->
-                    <div class="pt-4">
-                        <input type="text" name="referralCode" placeholder="referal code(optional)" 
-                               class="w-full h-[48px] px-4 rounded-lg bg-beige-input text-center text-white placeholder-white font-medium text-[13.6px]">
+                    <div class="pt-2">
+                        <input type="text" name="referralCode" placeholder="referral code (optional)" 
+                               class="w-full h-[48px] px-4 rounded-lg bg-[#D9C8B3] text-center text-[#4B3621] placeholder-[#4B3621]/60 font-medium text-[13.6px] outline-none">
                     </div>
 
-                    <!-- Submit Button -->
                     <button type="submit" class="w-full h-[48px] bg-[#1E1E1E] text-white rounded-lg font-medium text-[13.6px] mt-2 transition hover:bg-black">
                         Sign Up
                     </button>
                 </form>
 
-               
-                <!-- Footer -->
-<div class="mt-4 text-center">
-    <p class="text-black font-medium text-[13.6px] mb-4 text-center w-full">or</p>
-    
-    <!-- Google Button Added Here -->
-    <button type="button" class="w-full h-[48px] bg-[#CDAD88] text-white rounded-lg font-medium text-[13.6px] flex items-center justify-center gap-3 transition hover:opacity-90 mb-6">
-        continue with Google
-        <img src="https://www.gstatic.com/images/branding/product/1x/gsa_512dp.png" alt="Google" class="w-5 h-5 bg-white rounded-full p-0.5">
-    </button>
+                <div class="mt-4 text-center">
+                    <p class="text-black font-medium text-[13.6px] mb-4">or</p>
+                    
+                    <a href="/auth/google" class="w-full h-[48px] bg-[#CDAD88] text-white rounded-lg font-medium text-[13.6px] flex items-center justify-center gap-3 transition hover:opacity-90 mb-6 no-underline">
+                        continue with Google
+                        <img src="https://www.gstatic.com/images/branding/product/1x/gsa_512dp.png" alt="Google" class="w-5 h-5 bg-white rounded-full p-0.5">
+                    </a>
 
-    <p class="text-[11.9px] text-[#4B5563]">
-        Already have an account? <a href="/login" class="text-sneako-brown font-medium ml-1">Login</a>
-    </p>
-</div>
-
+                    <p class="text-[11.9px] text-[#4B5563]">
+                        Already have an account? <a href="/login" class="text-sneako-brown font-medium ml-1 hover:underline">Login</a>
+                    </p>
+                </div>
             </div>
         </div>
     </main>
 
+    <script>
+        function togglePassword(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+    </script>
 </body>
 </html>

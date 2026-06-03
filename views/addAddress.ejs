@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>SNEAKO - Add New Address</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f6f2; 
+            color: #333;
+        }
+        .brand-brown { background-color: #4a3721; }
+        .text-brand-brown { color: #4a3721; }
+        .active-sidebar-item { background-color: #212121; color: white; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <header class="brand-brown text-white py-4 px-8 flex items-center justify-between">
+        <div class="flex items-center space-x-12">
+            <a class="text-2xl font-bold tracking-wider" href="/home">SNEAKO</a>
+            <nav class="hidden md:flex space-x-6 text-sm font-medium">
+                <a class="hover:opacity-80" href="/shop?category=men">Men's Collection</a>
+                <a class="hover:opacity-80" href="/shop?category=women">Women's Collection</a>
+                <a class="hover:opacity-80" href="/shop?category=kids">Kids Collection</a>
+            </nav>
+        </div>
+        <div class="flex items-center space-x-6">
+            <div class="relative">
+                <input class="bg-white text-gray-800 rounded-full py-1 px-4 pr-10 w-64 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-brown-800 focus:ring-white" placeholder="Search..." type="text"/>
+                <button class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+                </button>
+            </div>
+            <div class="flex items-center space-x-4">
+                <a href="/wishlist" class="hover:opacity-80">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+                </a>
+                <a href="/cart" class="hover:opacity-80">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+                </a>
+                <a href="/profile" class="hover:opacity-80">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow flex flex-col items-center py-10 px-4">
+        <h1 class="text-4xl font-bold text-brand-brown mb-12">Add New Address</h1>
+        
+        <div class="max-w-6xl w-full flex space-x-8">
+            <aside class="w-1/4 bg-white rounded-md p-6 h-fit">
+                <ul class="space-y-4 font-medium text-gray-600">
+                    <li><a class="block px-4 py-3 rounded-md hover:bg-gray-100 transition" href="/profile">Personal Info</a></li>
+                    <li><a class="block px-4 py-3 rounded-md hover:bg-gray-100 transition" href="/orders">My Orders</a></li>
+                    <li><a class="block px-4 py-3 rounded-md active-sidebar-item transition" href="/address">Address</a></li>
+                    <li><a class="block px-4 py-3 rounded-md hover:bg-gray-100 transition" href="/wallet">Wallet</a></li>
+                </ul>
+            </aside>
+
+            <section class="flex-1 bg-white rounded-lg shadow-sm p-10">
+                
+                <% if (typeof error !== 'undefined' && error) { %>
+                    <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 mb-8 rounded-md text-sm font-medium shadow-sm flex items-center">
+                        <svg class="w-5 h-5 mr-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                        <%= error %>
+                    </div>
+                <% } %>
+
+                <form action="/address/add" method="POST" class="space-y-8">
+                    
+                    <div class="grid grid-cols-2 gap-8">
+                        <div class="flex flex-col">
+                            <label class="text-sm font-semibold text-gray-800 mb-2">Full Name</label>
+                            <input name="fullName" class="border-none bg-transparent py-2 px-0 text-gray-800 focus:ring-0 placeholder-gray-300 text-lg border-b border-gray-100 focus:border-gray-300" placeholder="Enter your full name" type="text" pattern="[A-Za-z\s]{3,50}" title="Only letters and spaces allowed (minimum 3 characters)" minlength="3" maxlength="50" required/>
+                        </div>
+                        <div class="flex flex-col">
+                            <label class="text-sm font-semibold text-gray-800 mb-2">Phone Number</label>
+                            <input name="phone" class="border-none bg-transparent py-2 px-0 text-gray-800 focus:ring-0 placeholder-gray-300 text-lg border-b border-gray-100 focus:border-gray-300" placeholder="Enter your phone number" type="tel" pattern="(\+91)?\d{10}" title="Please enter a valid 10-digit phone number" minlength="10" maxlength="13" required/>
+                       </div>
+                    </div>
+
+                    <div class="flex flex-col">
+                        <label class="text-sm font-semibold text-gray-800 mb-2">Email Address <span class="text-gray-400 font-normal ml-1">(optional)</span></label>
+                        <input name="email" class="border-none bg-transparent py-2 px-0 text-gray-800 focus:ring-0 placeholder-gray-300 text-lg border-b border-gray-100 focus:border-gray-300" placeholder="Enter your email address" type="email"/>
+                    </div>
+
+                    <div class="flex flex-col">
+                        <label class="text-sm font-semibold text-gray-800 mb-2">Address Line 1</label>
+                        <input name="addressLine1" class="border-none bg-transparent py-2 px-0 text-gray-800 focus:ring-0 placeholder-gray-300 text-lg border-b border-gray-100 focus:border-gray-300" placeholder="Street address, P.O. box" type="text" maxlength="100" required/>
+                    </div>
+
+                    <div class="flex flex-col">
+                        <label class="text-sm font-semibold text-gray-800 mb-2">Address Line 2 <span class="text-gray-400 font-normal ml-1">(optional)</span></label>
+                        <input name="addressLine2" class="border-none bg-transparent py-2 px-0 text-gray-800 focus:ring-0 placeholder-gray-300 text-lg border-b border-gray-100 focus:border-gray-300" placeholder="Apartment, suite, unit, building, floor, etc." type="text" maxlength="100"/>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-8">
+                        <div class="flex flex-col">
+                            <label class="text-sm font-semibold text-gray-800 mb-2">City</label>
+                            <input name="city" class="border-none bg-transparent py-2 px-0 text-gray-800 focus:ring-0 placeholder-gray-300 text-lg border-b border-gray-100 focus:border-gray-300" placeholder="Enter city" type="text" pattern="[A-Za-z\s]{2,50}" title="Only letters and spaces allowed" minlength="2" maxlength="50" required/>
+                        </div>
+                        <div class="flex flex-col">
+                            <label class="text-sm font-semibold text-gray-800 mb-2">State</label>
+                            <input name="state" class="border-none bg-transparent py-2 px-0 text-gray-800 focus:ring-0 placeholder-gray-300 text-lg border-b border-gray-100 focus:border-gray-300" placeholder="Enter state" type="text" pattern="[A-Za-z\s]{2,50}" title="Only letters and spaces allowed" minlength="2" maxlength="50" required/>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-8">
+                        <div class="flex flex-col">
+                            <label class="text-sm font-semibold text-gray-800 mb-2">ZIP/Postal Code</label>
+                            <input name="pincode" class="border-none bg-transparent py-2 px-0 text-gray-800 focus:ring-0 placeholder-gray-300 text-lg border-b border-gray-100 focus:border-gray-300" placeholder="Enter ZIP/Postal code" type="text" pattern="[0-9]{6}" title="Please enter exactly 6 digits" minlength="6" maxlength="6" required/>
+                        </div>
+                        <div class="flex flex-col">
+                            <label class="text-sm font-semibold text-gray-800 mb-2">Address Type</label>
+                            <div class="relative">
+                                <select name="addressType" class="w-full border-none bg-transparent py-2 px-0 text-gray-800 focus:ring-0 appearance-none text-lg border-b border-gray-100 focus:border-gray-300 cursor-pointer">
+                                    <option value="Home" selected>Home</option>
+                                    <option value="Work">Work</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-500">
+                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center space-x-4 pt-4">
+                        <button type="submit" class="flex-1 active-sidebar-item py-4 rounded-md font-bold tracking-wide hover:opacity-90 transition">Save Address</button>
+                        <a href="/address" class="flex-1 border border-orange-100 bg-orange-50/10 text-gray-500 py-4 rounded-md font-bold tracking-wide hover:bg-gray-50 transition text-center" style="border-color: #f1ede5;">Cancel</a>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    <footer class="brand-brown text-white py-12 px-8 mt-12">
+        <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-12">
+            <div>
+                <h3 class="text-lg font-bold mb-6">About</h3>
+                <a class="text-sm text-gray-300 hover:text-white transition" href="#">Learn More</a>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold mb-6">Shop</h3>
+                <a class="text-sm text-gray-300 hover:text-white transition" href="#">View Collections</a>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold mb-6">Contact</h3>
+                <a class="text-sm text-gray-300 hover:text-white transition" href="#">Get in Touch</a>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold mb-6">Follow Us</h3>
+                <div class="flex space-x-4">
+                    <a class="hover:text-gray-300 transition" href="#"><i class="fab fa-facebook-f text-xl"></i></a>
+                    <a class="hover:text-gray-300 transition" href="#"><i class="fab fa-instagram text-xl"></i></a>
+                    <a class="hover:text-gray-300 transition" href="#"><i class="fab fa-twitter text-xl"></i></a>
+                </div>
+            </div>
+        </div>
+        <div class="max-w-6xl mx-auto mt-12 pt-8 border-t border-white/10 text-center text-xs text-gray-400">
+            © 2026 Sneako. All rights reserved.
+        </div>
+    </footer>
+</body>
+</html>

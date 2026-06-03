@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SNEAKO - Verify OTP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        .font-inter { font-family: 'Inter', sans-serif; }
+        .bg-sneako-beige { background: #FDFBF7; }
+        .bg-sneako-card { background: #E7D9C5; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="bg-[#1A1A1A] font-inter min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-sneako-beige w-full max-w-[900px] flex flex-col md:flex-row rounded-xl overflow-hidden shadow-2xl">
+        
+        <div class="hidden md:block w-1/2">
+            <img src="/images/7567-BLACK_563984ef-59ec-4bf9-a5ce-651b0705f088.webp" alt="SNEAKO Shoes" class="w-full h-full object-cover">
+        </div>
+
+        <div class="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center items-center">
+            <div class="w-full max-w-sm text-center">
+                <h2 class="text-2xl font-bold text-[#4B3621] mb-2">Enter OTP</h2>
+                <p class="text-[13px] text-gray-600 mb-1">We've sent a 4-digit code to your email.</p>
+                <p class="text-[13px] text-gray-600 mb-6">Please enter it below to verify your account.</p>
+
+                <% if (typeof error !== 'undefined' && error) { %>
+                    <p class="text-red-500 text-xs mb-4"><%= error %></p>
+                <% } %>
+
+                <form action="/verify-otp" method="POST" id="otpForm">
+                    <div class="flex justify-center gap-3 mb-8">
+                        <input type="text" name="otp1" maxlength="1" required class="otp-input w-12 h-14 text-center text-xl font-bold rounded-lg bg-sneako-card border-none outline-none focus:ring-2 focus:ring-[#C8A97E]">
+                        <input type="text" name="otp2" maxlength="1" required class="otp-input w-12 h-14 text-center text-xl font-bold rounded-lg bg-sneako-card border-none outline-none focus:ring-2 focus:ring-[#C8A97E]">
+                        <input type="text" name="otp3" maxlength="1" required class="otp-input w-12 h-14 text-center text-xl font-bold rounded-lg bg-sneako-card border-none outline-none focus:ring-2 focus:ring-[#C8A97E]">
+                        <input type="text" name="otp4" maxlength="1" required class="otp-input w-12 h-14 text-center text-xl font-bold rounded-lg bg-sneako-card border-none outline-none focus:ring-2 focus:ring-[#C8A97E]">
+                    </div>
+
+                    <button type="submit" class="w-full py-3 bg-[#D9C8B3] text-[#4B3621] font-bold rounded-lg hover:bg-[#C8B8A3] transition">
+                        Verify
+                    </button>
+                </form>
+
+                <div class="mt-8 flex justify-between items-center text-[11px] text-gray-500">
+                    <span>Didn't receive the code?</span>
+                    
+                    <span id="timer-container" class="font-bold text-[#4B3621]">
+                        Resend in <span id="timer"></span>s
+                    </span>
+
+                    <a href="/resend-otp" id="resend-link" class="font-bold text-[#4B3621] hover:underline hidden">
+                        Resend OTP
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- OTP Input Auto-focus Logic ---
+        const inputs = document.querySelectorAll('.otp-input');
+        inputs.forEach((input, index) => {
+            input.addEventListener('input', (e) => {
+                if (e.target.value.length === 1 && index < inputs.length - 1) {
+                    inputs[index + 1].focus();
+                }
+            });
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !e.target.value && index > 0) {
+                    inputs[index - 1].focus();
+                }
+            });
+        });
+
+        // --- DYNAMIC Countdown Timer Logic ---
+        // ✅ Grabs the actual remaining time from the backend
+        let timeLeft = parseInt("<%= typeof timeLeft !== 'undefined' ? timeLeft : 60 %>") || 0;
+        
+        const timerDisplay = document.getElementById('timer');
+        const timerContainer = document.getElementById('timer-container');
+        const resendLink = document.getElementById('resend-link');
+
+        function updateTimerUI() {
+            if (timeLeft <= 0) {
+                timerContainer.classList.add('hidden');
+                resendLink.classList.remove('hidden');
+            } else {
+                timerContainer.classList.remove('hidden');
+                resendLink.classList.add('hidden');
+                timerDisplay.textContent = timeLeft;
+            }
+        }
+
+        // Initialize immediately
+        updateTimerUI();
+
+        if (timeLeft > 0) {
+            const countdown = setInterval(() => {
+                timeLeft--;
+                updateTimerUI();
+                if (timeLeft <= 0) {
+                    clearInterval(countdown);
+                }
+            }, 1000);
+        }
+    </script>
+</body>
+</html>

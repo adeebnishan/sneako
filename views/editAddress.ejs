@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>SNEAKO - Edit Address</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8f6f2; color: #333; }
+        .brand-brown { background-color: #4a3721; }
+        .active-sidebar-item { background-color: #212121; color: white; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <header class="brand-brown text-white py-4 px-8 flex items-center justify-between">
+        <a class="text-2xl font-bold tracking-wider" href="/home">SNEAKO</a>
+    </header>
+
+    <main class="flex-grow flex flex-col items-center py-10 px-4">
+        <h1 class="text-4xl font-bold text-[#4a3721] mb-12">Edit Address</h1>
+        
+        <div class="max-w-6xl w-full flex space-x-8">
+            <aside class="w-1/4 bg-white rounded-md p-6 h-fit">
+                <ul class="space-y-4 font-medium text-gray-600">
+                    <li><a class="block px-4 py-3 rounded-md hover:bg-gray-100 transition" href="/profile">Personal Info</a></li>
+                    <li><a class="block px-4 py-3 rounded-md hover:bg-gray-100 transition" href="/orders">My Orders</a></li>
+                    <li><a class="block px-4 py-3 rounded-md active-sidebar-item transition" href="/address">Address</a></li>
+                    <li><a class="block px-4 py-3 rounded-md hover:bg-gray-100 transition" href="/wallet">Wallet</a></li>
+                </ul>
+            </aside>
+
+            <section class="flex-1 bg-white rounded-lg shadow-sm p-10">
+                
+                <% if (typeof error !== 'undefined' && error) { %>
+                    <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 mb-8 rounded-md text-sm font-medium shadow-sm flex items-center">
+                        <svg class="w-5 h-5 mr-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                        <%= error %>
+                    </div>
+                <% } %>
+
+                <form action="/address/edit/<%= address._id %>" method="POST" class="space-y-8">
+                    
+                    <div class="grid grid-cols-2 gap-8">
+                        <div class="flex flex-col">
+                            <label class="text-sm font-semibold text-gray-800 mb-2">Full Name</label>
+                            <input name="fullName" value="<%= address.fullName %>" class="border-none bg-transparent py-2 px-0 text-gray-800 border-b border-gray-100 focus:ring-0 focus:border-gray-300 text-lg" type="text" pattern="[A-Za-z\s]{3,50}" title="Only letters and spaces allowed (minimum 3 characters)" minlength="3" maxlength="50" required/>
+                        </div>
+                        <div class="flex flex-col">
+          <label class="text-sm font-semibold text-gray-800 mb-2">Phone Number</label>
+          <input name="phone" value="<%= address.phone %>" class="border-none bg-transparent py-2 px-0 text-gray-800 border-b border-gray-100 focus:ring-0 focus:border-gray-300 text-lg" type="tel" pattern="(\+91)?\d{10}" title="Please enter a valid 10-digit phone number" minlength="10" maxlength="13" required/>
+                     </div>
+                    </div>
+
+                    <div class="flex flex-col">
+                        <label class="text-sm font-semibold text-gray-800 mb-2">Email Address</label>
+                        <input name="email" value="<%= address.email %>" class="border-none bg-transparent py-2 px-0 text-gray-800 border-b border-gray-100 focus:ring-0 focus:border-gray-300 text-lg" type="email"/>
+                    </div>
+
+                    <div class="flex flex-col">
+                        <label class="text-sm font-semibold text-gray-800 mb-2">Address Line 1</label>
+                        <input name="addressLine1" value="<%= address.addressLine1 %>" class="border-none bg-transparent py-2 px-0 text-gray-800 border-b border-gray-100 focus:ring-0 focus:border-gray-300 text-lg" type="text" maxlength="100" required/>
+                    </div>
+
+                    <div class="flex flex-col">
+                        <label class="text-sm font-semibold text-gray-800 mb-2">Address Line 2</label>
+                        <input name="addressLine2" value="<%= address.addressLine2 %>" class="border-none bg-transparent py-2 px-0 text-gray-800 border-b border-gray-100 focus:ring-0 focus:border-gray-300 text-lg" type="text" maxlength="100"/>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-8">
+                        <div class="flex flex-col">
+                            <label class="text-sm font-semibold text-gray-800 mb-2">City</label>
+                            <input name="city" value="<%= address.city %>" class="border-none bg-transparent py-2 px-0 text-gray-800 border-b border-gray-100 focus:ring-0 focus:border-gray-300 text-lg" type="text" pattern="[A-Za-z\s]{2,50}" title="Only letters and spaces allowed" minlength="2" maxlength="50" required/>
+                        </div>
+                        <div class="flex flex-col">
+                            <label class="text-sm font-semibold text-gray-800 mb-2">State</label>
+                            <input name="state" value="<%= address.state %>" class="border-none bg-transparent py-2 px-0 text-gray-800 border-b border-gray-100 focus:ring-0 focus:border-gray-300 text-lg" type="text" pattern="[A-Za-z\s]{2,50}" title="Only letters and spaces allowed" minlength="2" maxlength="50" required/>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-8">
+                        <div class="flex flex-col">
+                            <label class="text-sm font-semibold text-gray-800 mb-2">ZIP/Postal Code</label>
+                            <input name="pincode" value="<%= address.pincode %>" class="border-none bg-transparent py-2 px-0 text-gray-800 border-b border-gray-100 focus:ring-0 focus:border-gray-300 text-lg" type="text" pattern="[0-9]{6}" title="Please enter exactly 6 digits" minlength="6" maxlength="6" required/>
+                        </div>
+                        <div class="flex flex-col">
+                            <label class="text-sm font-semibold text-gray-800 mb-2">Address Type</label>
+                            <div class="relative">
+                                <select name="addressType" class="w-full border-none bg-transparent py-2 px-0 text-gray-800 focus:ring-0 appearance-none text-lg border-b border-gray-100 focus:border-gray-300 cursor-pointer">
+                                    <option value="Home" <%= address.addressType === 'Home' ? 'selected' : '' %>>Home</option>
+                                    <option value="Work" <%= address.addressType === 'Work' ? 'selected' : '' %>>Work</option>
+                                    <option value="Other" <%= address.addressType === 'Other' ? 'selected' : '' %>>Other</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center space-x-4 pt-4">
+                        <button type="submit" class="flex-1 active-sidebar-item py-4 rounded-md font-bold hover:opacity-90 transition">Update Address</button>
+                        <a href="/address" class="flex-1 border border-orange-100 bg-orange-50/10 text-gray-500 py-4 rounded-md font-bold hover:bg-gray-50 transition text-center" style="border-color: #f1ede5;">Cancel</a>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </main>
+</body>
+</html>

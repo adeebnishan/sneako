@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SNEAKO - Admin Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-[#F5E9DA] min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white w-full max-w-[1036px] min-h-[643px] flex flex-col md:flex-row rounded-xl overflow-hidden shadow-2xl relative">
+        
+        <div class="w-full md:w-1/2 relative bg-black">
+            <div class="absolute top-6 left-8 z-10">
+                <span class="text-[#C19A6B] text-[20.4px] font-normal tracking-wide">Sneako Admin</span>
+            </div>
+            
+            <div class="absolute inset-0 bg-black/20 z-0"></div>
+            
+            <img src="/images/39620727-19754690.avif" alt="Shoes" class="w-full h-full object-cover">
+        </div>
+
+        <div class="w-full md:w-1/2 flex items-center justify-center p-8 bg-white">
+            
+            <div class="w-full max-w-[448px] bg-white rounded-[12px] shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.1)] p-8">
+                
+                <h2 class="text-[#1F2937] text-[20.4px] font-semibold leading-8 mb-1">Admin Login</h2>
+                <p class="text-[#4B5563] text-[13.6px] font-normal leading-6 mb-8">Sign in to access the Sneako Dashboard.</p>
+
+                <% if (typeof error !== 'undefined' && error) { %>
+                    <p class="text-red-500 text-xs mb-4 font-medium"><%= error %></p>
+                <% } %>
+
+                <form action="/admin/login" method="POST" class="space-y-[16px]">
+                    <div class="space-y-1.5">
+                        <label class="text-[#374151] text-[11.9px] font-medium leading-5">Email Address</label>
+                        <input type="email" name="email" required placeholder="your.email@example.com"
+                            class="w-full h-[41.6px] px-3 py-2 border border-gray-200 rounded-[6px] text-base focus:outline-none focus:ring-1 focus:ring-[#C19A6B] placeholder:text-[#CCCCCC]">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="text-[#374151] text-[11.9px] font-medium leading-5">Password</label>
+                        <input type="password" name="password" required placeholder="••••••••"
+                            class="w-full h-[41.6px] px-3 py-2 border border-gray-200 rounded-[6px] text-base focus:outline-none focus:ring-1 focus:ring-[#C19A6B] placeholder:text-[#CCCCCC]">
+                    </div>
+
+                    <button type="submit" 
+                        class="w-full h-[40px] mt-[10px] bg-[#C19A6B] text-white text-[13.6px] font-medium rounded-[6px] hover:bg-[#b08b5f] transition-colors flex items-center justify-center">
+                        Login
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

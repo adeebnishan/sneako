@@ -1,46 +1,62 @@
-require('dotenv').config()
-const authController = require('./controllers/authController');
-const express=require('express');
-const path=require('path');
-const mongoose=require('mongoose')
-const app=express();
+require('dotenv').config();
+const express = require('express');
+const path = require('path');
+const session = require('express-session');
+const passport = require('passport');
+const connectDB = require('./config/db');
+require('./config/passport');
 
-mongoose.connect(process.env.MONGO_URI)
-.then(()=>console.log('📦 Connected to SNEAKO Database!'))
-.catch((err) => console.log('Database connection error:', err));
+// --- IMPORT ROUTES ---
+const authRoutes = require('./routes/authRoutes');
+const adminRoutes = require('./routes/adminRoutes'); // New Admin Routes
 
-app.set('view engine','ejs');
-app.set('views',path.join(__dirname,'views'))
+const app = express();
 
-app.use(express.static(path.join(__dirname,'public')));
+// 1. Database Connection
+connectDB();
 
-app.use(express.urlencoded({extended:true}));
+// 2. Settings & Basic Middleware
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
-app.get('/login',(req,res)=>{
-    res.render('login')
-})
-
-app.get('/signup',(req,res)=>{
-    res.render('signup')
+// 3. Prevent Back-Button Caching
+app.use((req, res, next) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    next();
 });
 
-app.get('/', (req, res) => {
-    res.render('landing');
+// 4. Session Setup 
+app.use(session({
+    secret: process.env.SESSION_SECRET || 'sneako_secret',
+    resave: false,
+    saveUninitialized: false,
+    cookie: { 
+        maxAge: 24 * 60 * 60 * 1000,
+        httpOnly: true 
+    }
+}));
+
+// 5. Passport Setup
+app.use(passport.initialize());
+app.use(passport.session());
+
+// 6. Use Modular Routes
+app.use('/', authRoutes);        
+app.use('/admin', adminRoutes); 
+
+// 7. Global Error Handling
+app.use((err, req, res, next) => {
+    console.error(err.stack);
+    res.status(500).send('Something went wrong on the server!');
 });
-// Logged-in Home Route
-app.get('/home', (req, res) => {
-    // Grabs the name from the URL, or defaults to 'User'
-    const userName = req.query.name || 'User'; 
-    res.render('home', { user: { fullName: userName } });
-});
 
-const PORT=process.env.PORT || 3000;
-
-
-app.post('/signup', authController.registerUser);
-app.post('/login', authController.loginUser);
-
+// 8. Server Port
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-    console.log(`🚀 SNEAKO server is alive! Go to http://localhost:${PORT}/signup`);
+    console.log(`🚀 SNEAKO server is alive!`);
+    console.log(`🔗 User Side: http://localhost:${PORT}/signup`);
+    console.log(`🔗 Admin Side: http://localhost:${PORT}/admin/login`);
 });
