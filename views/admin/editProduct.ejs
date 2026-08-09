@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Sneako Admin - Edit Product</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Hanken Grotesk', 'sans-serif'] },
+        colors: {
+          primary: '#c19d70',
+          surface: '#f3ece3',
+          sidebar: '#eaccd0',
+          formbg: '#e8c2c7',
+        },
+        borderRadius: { 'xl': '0.75rem', '2xl': '1rem' }
+      }
+    }
+  }
+</script>
+<style data-purpose="custom-utilities">
+  body { background-color: #f5eedf; font-family: 'Hanken Grotesk', sans-serif; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  /* Size toggle button style */
+  .size-btn { transition: all 0.15s ease; }
+  .size-btn.selected {
+    background-color: #c19d70;
+    color: white;
+    border-color: #c19d70;
+  }
+</style>
+</head>
+<body class="font-sans text-gray-800 antialiased h-screen flex flex-col">
+
+<header class="bg-[#c19d70] h-16 flex items-center px-8 flex-shrink-0 z-10 shadow-sm">
+  <div class="text-xl font-bold flex gap-2 text-gray-900">
+    <span>Sneako</span> <span class="text-gray-800 font-semibold">Admin</span>
+  </div>
+</header>
+
+<div class="flex flex-1 overflow-hidden p-6 gap-6">
+
+  <aside class="w-64 bg-sidebar rounded-2xl shadow-sm flex flex-col justify-between overflow-y-auto no-scrollbar py-6 flex-shrink-0">
+    <nav class="flex flex-col gap-1 px-2">
+      <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/30 rounded-lg transition-colors font-medium" href="/admin/dashboard">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        <span class="font-medium">Dashboard</span>
+      </a>
+      <a class="flex items-center gap-3 px-4 py-3 bg-white/40 text-gray-900 border-l-4 border-[#c19d70] rounded-lg transition-colors" href="/admin/products">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        <span class="font-semibold">Products</span>
+      </a>
+      <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/30 rounded-lg transition-colors font-medium" href="/admin/categories">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        <span class="font-medium">Categories</span>
+      </a>
+      <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/30 rounded-lg transition-colors font-medium" href="/admin/orders">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        <span class="font-medium">Orders</span>
+      </a>
+      <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/30 rounded-lg transition-colors font-medium" href="/admin/users">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        <span class="font-medium">Customers</span>
+      </a>
+      <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/30 rounded-lg transition-colors font-medium" href="/admin/analytics">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        <span class="font-medium">Analytics</span>
+      </a>
+      <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/30 rounded-lg transition-colors font-medium" href="/admin/coupons">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        <span class="font-medium">Coupons</span>
+      </a>
+      <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/30 rounded-lg transition-colors font-medium" href="/admin/banner">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        <span class="font-medium">Banner</span>
+      </a>
+      <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/30 rounded-lg transition-colors font-medium" href="/admin/offers">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        <span class="font-medium">Offers</span>
+      </a>
+    </nav>
+    <div class="px-6 mt-8">
+      <a href="/admin/logout" class="w-full bg-[#c19d70] hover:bg-[#b08d62] text-white py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-sm font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        <span>Logout</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="flex-1 flex flex-col min-w-0 overflow-y-auto no-scrollbar">
+
+    <div class="flex justify-between items-start mb-6 shrink-0">
+      <div>
+        <h1 class="text-3xl font-bold text-gray-900 mb-2">Edit Product</h1>
+        <p class="text-gray-600">Update the details for this product.</p>
+      </div>
+      
+      <button
+        type="button"
+        data-id="<%= locals.product ? locals.product._id : '' %>"
+        data-name="<%= locals.product ? locals.product.name : '' %>"
+        onclick="confirmDeleteProduct(this.dataset.id, this.dataset.name)"
+        class="bg-red-500 hover:bg-red-600 text-white py-2.5 px-5 rounded-xl shadow-sm flex items-center gap-2 font-medium transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        Delete Product
+      </button>
+    </div>
+
+    <% if (typeof locals.error !== 'undefined' && locals.error) { %>
+      <div class="mb-6 p-4 bg-red-100 border-l-4 border-red-500 text-red-700 text-sm font-semibold rounded-r-md flex items-center gap-2">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        <%= locals.error %>
+      </div>
+    <% } %>
+
+    <div class="bg-formbg rounded-2xl shadow-sm p-8 flex flex-col gap-6">
+      <form id="editProductForm" action="/admin/products/edit/<%= locals.product ? locals.product._id : '' %>" method="POST" enctype="multipart/form-data" class="space-y-6">
+
+        <input type="hidden" name="removedImages" id="removedImagesInput" value="[]">
+
+        <div>
+          <label class="block text-sm font-semibold text-gray-800 mb-2" for="product-name">Product Name <span class="text-red-500">*</span></label>
+          <input name="name" id="product-name" required
+            value="<%= locals.product ? locals.product.name : '' %>"
+            placeholder="Enter product name"
+            class="w-full bg-[#f4f7f8] border-none rounded-xl px-4 py-3 text-gray-700 focus:ring-2 focus:ring-primary placeholder-gray-400 outline-none shadow-inner"
+            type="text"/>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-gray-800 mb-2" for="product-description">Description <span class="text-red-500">*</span></label>
+          <textarea name="description" id="product-description" required rows="4"
+            placeholder="Enter product description"
+            class="w-full bg-[#f4f7f8] border-none rounded-xl px-4 py-3 text-gray-700 focus:ring-2 focus:ring-primary placeholder-gray-400 outline-none shadow-inner resize-none"><%= locals.product ? locals.product.description : '' %></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+          <div>
+            <label class="block text-sm font-semibold text-gray-800 mb-2" for="product-price">Price (₹) <span class="text-red-500">*</span></label>
+            <input name="price" id="product-price" required type="number" min="0" step="0.01"
+              value="<%= locals.product ? locals.product.price : '' %>"
+              placeholder="0.00"
+              class="w-full bg-[#f4f7f8] border-none rounded-xl px-4 py-3 text-gray-700 focus:ring-2 focus:ring-primary placeholder-gray-400 outline-none shadow-inner"/>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-gray-800 mb-2" for="product-stock">Stock <span class="text-red-500">*</span></label>
+            <input name="stock" id="product-stock" required type="number" min="0"
+              value="<%= locals.product ? locals.product.stock : '' %>"
+              placeholder="0"
+              class="w-full bg-[#f4f7f8] border-none rounded-xl px-4 py-3 text-gray-700 focus:ring-2 focus:ring-primary placeholder-gray-400 outline-none shadow-inner"/>
+            <% if (locals.product && locals.product.stock === 0) { %>
+              <p class="text-xs text-red-600 mt-1 font-semibold">⚠ Currently out of stock — users cannot purchase this product.</p>
+            <% } else if (locals.product && locals.product.stock <= 5) { %>
+              <p class="text-xs text-amber-600 mt-1 font-semibold">⚠ Low stock warning.</p>
+            <% } %>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-gray-800 mb-2" for="product-category">Category <span class="text-red-500">*</span></label>
+            <select name="category" id="product-category" required
+              class="w-full bg-[#f4f7f8] border-none rounded-xl px-4 py-3 text-gray-700 focus:ring-2 focus:ring-primary outline-none shadow-inner appearance-none cursor-pointer">
+              <option value="" disabled>Select category</option>
+              <% if (typeof locals.categories !== 'undefined') { %>
+                <% locals.categories.forEach(cat => { %>
+                  <option value="<%= cat._id %>"
+                    <%= (locals.product && locals.product.category && locals.product.category.toString() === cat._id.toString()) ? 'selected' : '' %>>
+                    <%= cat.name %>
+                  </option>
+                <% }) %>
+              <% } %>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-gray-800 mb-3">Available Sizes</label>
+          <div class="flex flex-wrap gap-3">
+            <% [6, 7, 8, 9, 10, 11, 12].forEach(size => { %>
+              <%
+                const isSelected = locals.product
+                  && locals.product.sizes
+                  && locals.product.sizes.map(Number).includes(size);
+              %>
+              <button
+                type="button"
+                data-size="<%= size %>"
+                onclick="toggleSize(this)"
+                class="size-btn w-16 h-10 rounded-lg border-2 border-gray-300 bg-white text-sm font-bold text-gray-700 hover:border-primary focus:outline-none <%= isSelected ? 'selected' : '' %>">
+                <%= size %>
+              </button>
+            <% }) %>
+          </div>
+          <p class="text-xs text-gray-500 mt-2">Click to toggle a size on or off.</p>
+          <div id="sizeHiddenInputs"></div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-gray-800 mb-3">Product Images <span class="text-xs text-gray-400 font-normal">(at least 1 required)</span></label>
+
+          <div id="croppedThumbnailsArea" class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
+            <% if (locals.product && locals.product.images && locals.product.images.length > 0) { %>
+              <% locals.product.images.forEach((imgFilename) => { %>
+                <div class="relative border border-black/10 rounded-xl p-1 bg-white shadow-sm database-image-card" data-filename="<%= imgFilename %>">
+                  <img src="/uploads/products/<%= imgFilename %>" class="w-full aspect-square object-cover rounded-lg">
+                  <button type="button"
+                    onclick="removeExistingSavedImage(this, '<%= imgFilename %>')"
+                    class="absolute -top-1.5 -right-1.5 bg-red-500 hover:bg-red-600 text-white w-5 h-5 rounded-full text-xs flex items-center justify-center font-bold shadow-sm">✕</button>
+                </div>
+              <% }) %>
+            <% } %>
+          </div>
+
+          <div onclick="document.getElementById('hiddenFileInput').click()"
+            class="border-2 border-dashed border-[#d1a3a8] rounded-2xl bg-formbg p-8 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-black/5 transition-colors">
+            <svg class="w-10 h-10 text-[#c19d70] mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+            <p class="text-gray-700 mb-3 font-medium text-sm">Drag &amp; drop images here or click to add more</p>
+            <button type="button" class="bg-[#c19d70] hover:bg-[#b08d62] text-white/90 py-2 px-5 rounded-xl text-sm font-medium transition-colors shadow-sm">
+              Upload Images
+            </button>
+            <input type="file" id="hiddenFileInput" accept="image/*" multiple class="hidden">
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-4 mt-8 pt-4 border-t border-black/5">
+          <a href="/admin/products"
+            class="bg-[#fdfbf9] hover:bg-white text-gray-800 py-3 px-8 rounded-xl font-medium shadow-sm transition-colors border border-gray-100 flex items-center justify-center">
+            Cancel
+          </a>
+          <button type="submit"
+            class="bg-[#c19d70] hover:bg-[#b08d62] text-white py-3 px-8 rounded-xl font-medium shadow-md transition-colors">
+            Save Changes
+          </button>
+        </div>
+
+      </form>
+    </div>
+    <div class="h-6 shrink-0"></div>
+  </main>
+</div>
+
+<div id="cropperModal" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+  <div class="bg-white rounded-2xl max-w-lg w-full p-6 flex flex-col shadow-xl max-h-[80vh]">
+    <h3 class="text-lg font-bold text-gray-900 mb-3">Crop Product Image</h3>
+    <div class="flex-1 overflow-hidden rounded-xl bg-gray-100 flex items-center justify-center max-h-[50vh]">
+      <img id="imageToCrop" class="max-w-full max-h-[45vh] block">
+    </div>
+    <div class="flex justify-end gap-3 mt-4">
+      <button type="button" id="skipCropBtn" class="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium rounded-xl transition-colors">Skip</button>
+      <button type="button" id="applyCropBtn" class="px-5 py-2.5 bg-[#c19d70] hover:bg-[#b08d62] text-white font-medium rounded-xl transition-colors">Apply Crop</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+
+<script>
+  // ── SIZE TOGGLE LOGIC ──────────────────────────────────────────────────
+  function toggleSize(btn) {
+    btn.classList.toggle('selected');
+    syncSizeHiddenInputs();
+  }
+
+  function syncSizeHiddenInputs() {
+    const container = document.getElementById('sizeHiddenInputs');
+    container.innerHTML = '';
+    document.querySelectorAll('.size-btn.selected').forEach(btn => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = 'sizes';
+      input.value = btn.getAttribute('data-size');
+      container.appendChild(input);
+    });
+  }
+
+  syncSizeHiddenInputs();
+
+  // ── DELETE PRODUCT (soft-delete via PATCH) ─────────────────────────────
+  async function confirmDeleteProduct(productId, productName) {
+    const result = await Swal.fire({
+      title: 'Delete Product?',
+      text: `"${productName}" will be removed from the store.`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ef4444',
+      cancelButtonColor: '#c19d70',
+      confirmButtonText: 'Yes, delete it!',
+      cancelButtonText: 'Cancel'
+    });
+
+    if (result.isConfirmed) {
+      try {
+        const response = await fetch(`/admin/products/delete/${productId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' }
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          await Swal.fire({ title: 'Deleted!', text: 'Product has been removed.', icon: 'success', confirmButtonColor: '#c19d70' });
+          window.location.href = '/admin/products';
+        } else {
+          Swal.fire('Error!', data.message || 'Something went wrong.', 'error');
+        }
+      } catch (err) {
+        Swal.fire('Error!', 'Failed to contact the server.', 'error');
+      }
+    }
+  }
+
+
+  // ── IMAGE CROPPER PIPELINE ─────────────────────────────────────────────
+  const fileSelector  = document.getElementById('hiddenFileInput');
+  const thumbArea     = document.getElementById('croppedThumbnailsArea');
+  const cropModal     = document.getElementById('cropperModal');
+  const imageCanvas   = document.getElementById('imageToCrop');
+  const applyBtn      = document.getElementById('applyCropBtn');
+  const skipBtn       = document.getElementById('skipCropBtn');
+  const editForm      = document.getElementById('editProductForm');
+
+  let processedFilesArray = [];
+  let executionQueue      = [];
+  let currentQueueIdx     = 0;
+  let cropperInstance     = null;
+  let missingDatabaseImages = [];
+
+  fileSelector.addEventListener('change', (e) => {
+    const filesChosen = Array.from(e.target.files);
+    if (filesChosen.length === 0) return;
+    executionQueue  = filesChosen;
+    currentQueueIdx = 0;
+    triggerCropperQueue();
+  });
+
+  function triggerCropperQueue() {
+    if (currentQueueIdx < executionQueue.length) {
+      const targetFile   = executionQueue[currentQueueIdx];
+      const readerInstance = new FileReader();
+      
+      readerInstance.onload = (event) => {
+        imageCanvas.src = event.target.result;
+        cropModal.classList.remove('hidden');
+        if (cropperInstance) cropperInstance.destroy();
+        cropperInstance = new Cropper(imageCanvas, {
+          aspectRatio: 1,
+          viewMode: 1,
+          background: false,
+          autoCropArea: 0.9
+        });
+      };
+      readerInstance.readAsDataURL(targetFile);
+    } else {
+      cropModal.classList.add('hidden');
+      fileSelector.value = '';
+      drawThumbnailsUI();
+    }
+  }
+
+  applyBtn.addEventListener('click', () => {
+    if (!cropperInstance) return;
+    const renderedCanvas = cropperInstance.getCroppedCanvas({ width: 600, height: 600 });
+    renderedCanvas.toBlob((blobData) => {
+      const fileNameOriginal  = executionQueue[currentQueueIdx].name;
+      const updatedCroppedFile = new File([blobData], fileNameOriginal, { type: 'image/jpeg' });
+      processedFilesArray.push(updatedCroppedFile);
+      currentQueueIdx++;
+      triggerCropperQueue();
+    }, 'image/jpeg', 0.85);
+  });
+
+  skipBtn.addEventListener('click', () => {
+    currentQueueIdx++;
+    triggerCropperQueue();
+  });
+
+  function removeExistingSavedImage(btnElement, targetFilename) {
+    missingDatabaseImages.push(targetFilename);
+    document.getElementById('removedImagesInput').value = JSON.stringify(missingDatabaseImages);
+    btnElement.parentElement.remove();
+  }
+
+  function drawThumbnailsUI() {
+    thumbArea.querySelectorAll('.new-preview-card').forEach(el => el.remove());
+
+    processedFilesArray.forEach((file, idx) => {
+      const cardWrapper = document.createElement('div');
+      cardWrapper.className = 'relative border border-black/10 rounded-xl p-1 bg-white shadow-sm new-preview-card';
+
+      const imageRender = document.createElement('img');
+      imageRender.src   = URL.createObjectURL(file);
+      imageRender.className = 'w-full aspect-square object-cover rounded-lg';
+
+      const actionDelete = document.createElement('button');
+      actionDelete.type  = 'button';
+      actionDelete.innerHTML = '✕';
+      actionDelete.className = 'absolute -top-1.5 -right-1.5 bg-red-500 hover:bg-red-600 text-white w-5 h-5 rounded-full text-xs flex items-center justify-center font-bold shadow-sm';
+      actionDelete.onclick = () => {
+        processedFilesArray.splice(idx, 1);
+        drawThumbnailsUI();
+      };
+
+      cardWrapper.appendChild(imageRender);
+      cardWrapper.appendChild(actionDelete);
+      thumbArea.appendChild(cardWrapper);
+    });
+  }
+
+  // ── FORM SUBMIT — intercept, validate, build FormData, AJAX POST ────────
+  editForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    // Validation 1: must have at least one image
+    const remainingDbCards = thumbArea.querySelectorAll('.database-image-card');
+    if (remainingDbCards.length === 0 && processedFilesArray.length === 0) {
+      Swal.fire({ icon: 'warning', title: 'No Images', text: 'A product must have at least one image.', confirmButtonColor: '#c19d70' });
+      return;
+    }
+
+    // Validation 2: must have at least one size selected
+    const selectedSizes = document.querySelectorAll('.size-btn.selected');
+    if (selectedSizes.length === 0) {
+      Swal.fire({ icon: 'warning', title: 'No Sizes Selected', text: 'Please select at least one available size.', confirmButtonColor: '#c19d70' });
+      return;
+    }
+
+    // Validation 3: stock cannot be negative (browser type=number handles this but double-check)
+    const stockVal = parseInt(document.getElementById('product-stock').value);
+    if (isNaN(stockVal) || stockVal < 0) {
+      Swal.fire({ icon: 'warning', title: 'Invalid Stock', text: 'Stock must be 0 or a positive number.', confirmButtonColor: '#c19d70' });
+      return;
+    }
+
+    const standardFormPayload = new FormData(this);
+
+    // Inject newly cropped images into the payload
+    processedFilesArray.forEach(fileItem => {
+      standardFormPayload.append('images', fileItem);
+    });
+
+    fetch(this.action, { method: 'POST', body: standardFormPayload })
+      .then(res => {
+        if (res.redirected) {
+          window.location.href = res.url;
+        } else {
+          return res.text().then(htmlContent => {
+            document.open();
+            document.write(htmlContent);
+            document.close();
+          });
+        }
+      })
+      .catch(err => console.error('Edit product submission error:', err));
+  });
+</script>
+
+</body>
+</html>

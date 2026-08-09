@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Products List - Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    body { font-family: 'Hanken Grotesk', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #C5A880; border-radius: 10px; }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: { extend: { colors: {
+        'brand-tan': '#C5A880', 'brand-pink-light': '#F1E1DF',
+        'brand-pink-lighter': '#FDF9F6', 'brand-text-dark': '#2D2D2D',
+        'brand-text-muted': '#6B7280', 'brand-green-light': '#D1FAE5',
+        'brand-green-text': '#059669'
+      }}}
+    }
+  </script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="bg-brand-pink-lighter text-brand-text-dark antialiased h-screen flex flex-col overflow-hidden">
+
+  <header class="bg-brand-tan px-8 py-5 flex items-center shrink-0">
+    <span class="text-2xl font-bold tracking-tight text-gray-900">Sneako</span>
+    <span class="text-2xl font-bold tracking-tight text-gray-800 ml-2">Admin</span>
+  </header>
+
+  <div class="flex flex-1 overflow-hidden">
+
+    <!-- SIDEBAR -->
+    <aside class="w-64 bg-brand-pink-light flex flex-col shrink-0 border-r border-brand-pink-light">
+      <nav class="flex-1 overflow-y-auto py-8 px-4 flex flex-col gap-2">
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/dashboard"><i class="ph ph-house text-xl"></i> Dashboard</a>
+        <a class="flex items-center gap-3 px-4 py-3 bg-white text-gray-900 rounded-lg shadow-sm font-semibold" href="/admin/products"><i class="ph ph-bag text-xl"></i> Products</a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/categories"><i class="ph ph-squares-four text-xl"></i> Categories</a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/orders"><i class="ph ph-clipboard-text text-xl"></i> Orders</a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/users"><i class="ph ph-users text-xl"></i> Customers</a>
+      </nav>
+      <div class="p-6">
+        <a href="/admin/logout" class="w-full flex items-center justify-center gap-2 bg-brand-tan text-white px-4 py-3 rounded-lg font-semibold shadow-sm hover:bg-opacity-90 transition-opacity">
+          <i class="ph ph-sign-out text-xl"></i> Logout
+        </a>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="flex-1 overflow-y-auto p-10 bg-brand-pink-lighter">
+      <div class="max-w-[1400px] mx-auto min-h-full flex flex-col">
+
+        <!-- Filter Bar -->
+        <form action="/admin/products" method="GET" class="bg-brand-pink-light/50 rounded-2xl p-6 mb-8 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+          <div class="flex flex-wrap items-center gap-4">
+            <select name="category" class="appearance-none bg-white rounded-lg pl-4 pr-10 py-2.5 text-gray-800 font-bold focus:outline-none focus:ring-2 focus:ring-brand-tan shadow-sm text-sm cursor-pointer">
+              <option value="">Category (All)</option>
+              <% if (typeof categories !== 'undefined' && categories.length > 0) { %>
+                <% categories.forEach(cat => { %>
+                  <option value="<%= cat._id %>" <%= typeof currentFilters !== 'undefined' && currentFilters.category === cat._id.toString() ? 'selected' : '' %>><%= cat.name %></option>
+                <% }) %>
+              <% } %>
+            </select>
+            <select name="priceRange" class="appearance-none bg-white rounded-lg pl-4 pr-10 py-2.5 text-gray-800 font-bold focus:outline-none focus:ring-2 focus:ring-brand-tan shadow-sm text-sm cursor-pointer">
+              <option value="">Price Range (All)</option>
+              <option value="0-500"       <%= typeof currentFilters !== 'undefined' && currentFilters.priceRange === '0-500'       ? 'selected' : '' %>>Under ₹500</option>
+              <option value="501-1000"    <%= typeof currentFilters !== 'undefined' && currentFilters.priceRange === '501-1000'    ? 'selected' : '' %>>₹501 – ₹1000</option>
+              <option value="1001-2000"   <%= typeof currentFilters !== 'undefined' && currentFilters.priceRange === '1001-2000'   ? 'selected' : '' %>>₹1001 – ₹2000</option>
+              <option value="2001-100000" <%= typeof currentFilters !== 'undefined' && currentFilters.priceRange === '2001-100000' ? 'selected' : '' %>>Over ₹2000</option>
+            </select>
+            <select name="status" class="appearance-none bg-white rounded-lg pl-4 pr-10 py-2.5 text-gray-800 font-bold focus:outline-none focus:ring-2 focus:ring-brand-tan shadow-sm text-sm cursor-pointer">
+              <option value="">Status (All)</option>
+              <option value="In Stock"     <%= typeof currentFilters !== 'undefined' && currentFilters.status === 'In Stock'     ? 'selected' : '' %>>In Stock</option>
+              <option value="Out of Stock" <%= typeof currentFilters !== 'undefined' && currentFilters.status === 'Out of Stock' ? 'selected' : '' %>>Out of Stock</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-4">
+            <button type="submit" class="bg-brand-tan hover:bg-opacity-90 text-white font-semibold py-2.5 px-6 rounded-lg shadow-sm transition-colors">Apply Filters</button>
+            <a href="/admin/products" class="text-gray-500 hover:text-gray-800 font-semibold transition-colors text-sm">Reset Filters</a>
+          </div>
+        </form>
+
+        <!-- Product Table -->
+        <section class="bg-brand-pink-light/50 rounded-2xl flex flex-col shadow-sm flex-1">
+          <div class="p-8 flex items-center justify-between border-b border-white/40">
+            <h2 class="text-2xl font-bold text-gray-900">Product List</h2>
+            <a href="/admin/products/add" class="bg-brand-tan hover:bg-opacity-90 text-white font-semibold py-2.5 px-6 rounded-lg shadow-sm transition-colors flex items-center gap-2">
+              <i class="ph ph-plus text-lg"></i> Add Product
+            </a>
+          </div>
+
+          <div class="overflow-x-auto px-2">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="text-gray-500 text-sm font-bold uppercase tracking-wider">
+                  <th class="py-5 px-6">Product</th>
+                  <th class="py-5 px-6">Category</th>
+                  <th class="py-5 px-6">Price</th>
+                  <th class="py-5 px-6">Stock</th>
+                  <th class="py-5 px-6">Status</th>
+                  <th class="py-5 px-6">Sizes</th>
+                  <th class="py-5 px-6">Listed</th>
+                  <th class="py-5 px-6 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="text-gray-800 text-base font-medium">
+                <% if (typeof products !== 'undefined' && products.length > 0) { %>
+                  <% products.forEach(product => { %>
+                  <tr class="border-t border-white/40 hover:bg-white/30 transition-colors">
+
+                    <td class="py-4 px-6 flex items-center gap-4">
+                      <img src="<%= product.images && product.images.length > 0 ? '/uploads/products/' + product.images[0] : 'https://via.placeholder.com/50' %>"
+                           class="w-12 h-12 rounded-full object-cover shadow-sm bg-white p-1"/>
+                      <span class="font-bold"><%= product.name %></span>
+                    </td>
+
+                    <td class="py-4 px-6">
+                      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-white text-brand-tan shadow-sm border border-brand-tan/20">
+                        <%= product.category ? product.category.name : 'Uncategorized' %>
+                      </span>
+                    </td>
+
+                    <td class="py-4 px-6 font-bold text-gray-900">₹<%= product.price %></td>
+
+                    <td class="py-4 px-6">
+                      <% if (product.stock === 0) { %>
+                        <span class="font-bold text-red-600"><%= product.stock %></span>
+                      <% } else if (product.stock <= 5) { %>
+                        <span class="font-bold text-amber-500"><%= product.stock %></span>
+                      <% } else { %>
+                        <span><%= product.stock %></span>
+                      <% } %>
+                    </td>
+
+                    <td class="py-4 px-6">
+                      <% if (product.stock > 0) { %>
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-brand-green-light text-brand-green-text">In Stock</span>
+                      <% } else { %>
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">Out of Stock</span>
+                      <% } %>
+                    </td>
+
+                    <td class="py-4 px-6">
+                      <% if (product.sizes && product.sizes.length > 0) { %>
+                        <div class="flex flex-wrap gap-1">
+                          <% product.sizes.sort((a,b) => a-b).forEach(size => { %>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-white border border-brand-tan/30 text-gray-700"><%= size %></span>
+                          <% }) %>
+                        </div>
+                      <% } else { %>
+                        <span class="text-gray-400 text-sm italic">None</span>
+                      <% } %>
+                    </td>
+
+                    <td class="py-4 px-6">
+                      <button
+                        data-id="<%= product._id %>"
+                        data-name="<%= product.name %>"
+                        data-listed="<%= product.isListed !== false %>"
+                        onclick="handleListingToggle(this)"
+                        class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold transition-colors <%= product.isListed !== false ? 'bg-brand-green-light text-brand-green-text hover:bg-red-100 hover:text-red-700' : 'bg-red-100 text-red-700 hover:bg-brand-green-light hover:text-brand-green-text' %>">
+                        <%= product.isListed !== false ? 'Listed' : 'Blocked' %>
+                      </button>
+                    </td>
+
+                    <td class="py-4 px-6 text-right space-x-4">
+                      <a href="/admin/products/edit/<%= product._id %>" class="text-gray-500 hover:text-brand-tan font-semibold transition-colors">Edit</a>
+                      <button 
+                        data-id="<%= product._id %>"
+                        data-name="<%= product.name %>"
+                        onclick="handleProductDelete(this)"
+                        class="text-gray-500 hover:text-red-500 font-semibold transition-colors">Delete</button>
+                    </td>
+
+                  </tr>
+                  <% }) %>
+                <% } else { %>
+                  <tr><td colspan="8" class="py-12 text-center text-gray-500 text-lg">No products found. Start by adding one!</td></tr>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <% if (typeof totalPages !== 'undefined' && totalPages > 0) { %>
+          <%
+            let filterParams = '';
+            if (typeof currentFilters !== 'undefined') {
+              if (currentFilters.category)   filterParams += `&category=${currentFilters.category}`;
+              if (currentFilters.priceRange) filterParams += `&priceRange=${currentFilters.priceRange}`;
+              if (currentFilters.status)     filterParams += `&status=${currentFilters.status}`;
+            }
+          %>
+          <div class="p-8 flex items-center justify-between border-t border-white/40 mt-auto">
+            <span class="text-sm text-gray-500 font-medium">Showing Page <%= currentPage %> of <%= totalPages %></span>
+            <div class="flex items-center gap-2">
+              <% if (currentPage > 1) { %><a href="?page=<%= currentPage - 1 %><%= filterParams %>" class="p-2 hover:bg-white/50 rounded-md transition-colors text-gray-400"><i class="ph ph-caret-left"></i></a><% } %>
+              <% for(let i = 1; i <= totalPages; i++) { %><a href="?page=<%= i %><%= filterParams %>" class="w-10 h-10 flex items-center justify-center font-bold rounded-md shadow-sm transition-colors <%= currentPage === i ? 'bg-brand-tan text-white' : 'hover:bg-white/50 text-gray-600' %>"><%= i %></a><% } %>
+              <% if (currentPage < totalPages) { %><a href="?page=<%= currentPage + 1 %><%= filterParams %>" class="p-2 hover:bg-white/50 rounded-md transition-colors text-gray-400"><i class="ph ph-caret-right"></i></a><% } %>
+            </div>
+          </div>
+          <% } %>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    async function handleListingToggle(button) {
+      const productId = button.getAttribute('data-id');
+      const productName = button.getAttribute('data-name');
+      const currentlyListed = button.getAttribute('data-listed') === 'true';
+      const action = currentlyListed ? 'block' : 'unblock';
+
+      const result = await Swal.fire({
+        title: currentlyListed ? 'Block Product?' : 'Unblock Product?',
+        text: '"' + productName + '" will be ' + (currentlyListed ? 'hidden from the storefront' : 'visible to shoppers again') + '.',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: currentlyListed ? '#ef4444' : '#059669',
+        cancelButtonColor: '#C5A880',
+        confirmButtonText: 'Yes, ' + action + ' it!'
+      });
+
+      if (!result.isConfirmed) return;
+
+      try {
+        const res = await fetch('/admin/products/toggle-listing/' + productId, { method: 'PATCH', headers: { 'Content-Type': 'application/json' } });
+        const data = await res.json();
+        if (res.ok) {
+          await Swal.fire({ title: 'Done!', text: data.message, icon: 'success', confirmButtonColor: '#C5A880' });
+          window.location.reload();
+        } else {
+          Swal.fire('Error', data.message || 'Something went wrong.', 'error');
+        }
+      } catch (e) {
+        Swal.fire('Error', 'Could not reach server.', 'error');
+      }
+    }
+
+    async function handleProductDelete(button) {
+      const productId = button.getAttribute('data-id');
+      const productName = button.getAttribute('data-name');
+
+      const result = await Swal.fire({
+        title: 'Delete Product?',
+        text: '"' + productName + '" will be permanently removed from the store.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        cancelButtonColor: '#C5A880',
+        confirmButtonText: 'Yes, delete it!'
+      });
+
+      if (!result.isConfirmed) return;
+
+      try {
+        const res = await fetch('/admin/products/delete/' + productId, { method: 'PATCH', headers: { 'Content-Type': 'application/json' } });
+        const data = await res.json();
+        if (res.ok) {
+          await Swal.fire({ title: 'Deleted!', text: 'Product removed.', icon: 'success', confirmButtonColor: '#C5A880' });
+          window.location.reload();
+        } else {
+          Swal.fire('Error!', data.message || 'Something went wrong.', 'error');
+        }
+      } catch (e) {
+        Swal.fire('Error!', 'Failed to contact server.', 'error');
+      }
+    }
+  </script>
+</body>
+</html>

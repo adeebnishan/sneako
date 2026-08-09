@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SNEAKO - Shopping Cart</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'brand-dark': '#1A1A1A',
+            'brand-bg': '#F9F7F3',
+            'brand-footer': '#4A3B2C',
+            'brand-gold': '#C8A97E',
+            'brand-text': '#5A5A5A',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="custom-utilities">
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    
+    .shadow-card {
+      box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+    }
+  </style>
+</head>
+<body class="bg-brand-bg text-brand-text flex flex-col min-h-screen">
+<header class="bg-brand-dark text-white py-4 px-8 sticky top-0 z-50">
+<div class="max-w-7xl mx-auto flex items-center justify-between">
+<a class="text-2xl font-bold tracking-widest font-serif text-white uppercase flex-shrink-0 mr-8" href="/home">
+        Sneako
+      </a>
+<nav class="hidden md:flex space-x-8 text-sm text-gray-300">
+<a class="hover:text-white transition flex flex-col" href="/shop?category=men">
+<span>Men's</span>
+<span>Collection</span>
+</a>
+<a class="hover:text-white transition flex flex-col" href="/shop?category=women">
+<span>Women's</span>
+<span>Collection</span>
+</a>
+<a class="hover:text-white transition flex flex-col" href="/shop?category=kids">
+<span>Kids</span>
+<span>Collection</span>
+</a>
+</nav>
+<div class="flex items-center space-x-6 flex-1 justify-end ml-8">
+<div class="relative w-64 hidden lg:block">
+<input class="w-full bg-white text-gray-800 rounded-full py-2 pl-4 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-brand-gold" placeholder="Search..." type="text"/>
+<button class="absolute right-3 top-2.5 text-gray-500 hover:text-brand-dark">
+<i class="fas fa-search"></i>
+</button>
+</div>
+<div class="flex items-center space-x-4">
+<a class="text-gray-300 hover:text-brand-gold transition text-xl" href="#"><i class="far fa-heart"></i></a>
+<a class="text-brand-gold transition text-xl" href="/cart"><i class="fas fa-shopping-cart"></i></a>
+<a class="text-gray-300 hover:text-brand-gold transition text-xl" href="/profile"><i class="far fa-user"></i></a>
+</div>
+</div>
+</div>
+</header>
+<main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10">
+<h1 class="text-3xl font-semibold text-gray-800 mb-8">Shopping Cart</h1>
+
+<% if (cart && cart.items && cart.items.length > 0) { %>
+<div class="flex flex-col lg:flex-row gap-8">
+    
+    <div class="lg:w-2/3 space-y-6">
+        <% cart.items.forEach(item => { %>
+            <div class="bg-white rounded-xl p-6 shadow-card flex flex-col sm:flex-row gap-6 relative">
+                <div class="w-32 h-32 bg-gray-100 rounded-lg flex-shrink-0 flex items-center justify-center overflow-hidden">
+                    <img alt="<%= item.productId.name %>" class="object-cover w-full h-full mix-blend-multiply" src="<%= item.productId.images && item.productId.images.length > 0 ? '/uploads/products/' + item.productId.images[0] : 'https://via.placeholder.com/150' %>"/>
+                </div>
+                <div class="flex-grow flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-lg font-medium text-gray-800 mb-4"><%= item.productId.name %></h3>
+                        <div class="flex items-center gap-8 text-sm">
+                            <div>
+                                <label class="block text-gray-500 mb-1">Size</label>
+                                <div class="relative">
+                                    <span class="font-medium text-gray-700 pr-4"><%= item.size || 'Standard' %></span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-gray-500 mb-1">Quantity</label>
+                                <div class="flex items-center gap-3">
+                                    <form action="/cart/update-quantity" method="POST" class="inline">
+                                        <input type="hidden" name="itemId" value="<%= item._id %>">
+                                        <input type="hidden" name="action" value="decrease">
+                                        <button type="submit" class="text-gray-400 hover:text-gray-600"><i class="fas fa-minus"></i></button>
+                                    </form>
+                                    
+                                    <span class="font-medium text-gray-700 w-4 text-center"><%= item.quantity %></span>
+                                    
+                                    <form action="/cart/update-quantity" method="POST" class="inline">
+                                        <input type="hidden" name="itemId" value="<%= item._id %>">
+                                        <input type="hidden" name="action" value="increase">
+                                        <button type="submit" class="text-gray-400 hover:text-gray-600"><i class="fas fa-plus"></i></button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-end justify-between mt-6">
+                        <span class="text-2xl font-bold text-brand-gold">₹<%= item.productId.price %></span>
+                        
+                        <form action="/cart/remove" method="POST" class="inline">
+                            <input type="hidden" name="itemId" value="<%= item._id %>">
+                            <button type="submit" class="text-sm text-gray-500 hover:text-red-500 flex items-center gap-2 transition">
+                                <i class="far fa-trash-alt"></i> Remove
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        <% }) %>
+    </div>
+    <div class="lg:w-1/3">
+        <div class="bg-white rounded-xl p-8 shadow-card sticky top-24">
+            <h2 class="text-xl font-medium text-gray-800 mb-6">Order Summary</h2>
+            
+            <% 
+               let subtotal = 0;
+               cart.items.forEach(item => { subtotal += item.productId.price * item.quantity; });
+               let shippingCost = subtotal > 5000 ? 0 : 150; 
+               let discountValue = 0; 
+            %>
+
+            <div class="space-y-4 text-sm text-gray-600 border-b border-gray-100 pb-6 mb-6">
+                <div class="flex justify-between">
+                    <span>Subtotal</span>
+                    <span class="font-medium text-gray-800">₹<%= subtotal %></span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Shipping</span>
+                    <span class="font-medium text-gray-800"><%= shippingCost === 0 ? 'FREE' : '₹' + shippingCost %></span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Discount</span>
+                    <span class="font-medium text-gray-800">-₹<%= discountValue %></span>
+                </div>
+            </div>
+            <div class="flex justify-between items-center mb-8">
+                <span class="text-lg font-medium text-gray-800">Total</span>
+                <span class="text-2xl font-bold text-brand-gold">₹<%= subtotal + shippingCost - discountValue %></span>
+            </div>
+            <div class="mb-6">
+                <label class="block text-sm text-gray-600 mb-2">Have a Coupon?</label>
+                <div class="flex gap-2">
+                    <input class="flex-grow bg-gray-50 border border-gray-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-brand-gold" placeholder="Enter your coupon code" type="text"/>
+                    <button class="bg-gray-800 hover:bg-black text-white px-5 py-2.5 rounded-lg text-sm font-medium transition">Apply</button>
+                </div>
+            </div>
+            <a href="/checkout" class="w-full bg-brand-dark hover:bg-black text-white py-4 rounded-xl font-medium transition block text-center">
+                Proceed to Checkout
+            </a>
+        </div>
+    </div>
+    </div>
+<% } else { %>
+    <div class="bg-white rounded-xl p-12 text-center max-w-xl mx-auto shadow-card border border-gray-100 my-10">
+        <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i class="fas fa-shopping-bag text-brand-gold text-xl"></i>
+        </div>
+        <h2 class="text-xl font-bold text-gray-800 mb-2">Your cart is currently empty</h2>
+        <p class="text-gray-500 text-sm mb-6">Explore our curated collections to find your premium pairs.</p>
+        <a href="/shop" class="inline-block bg-brand-dark hover:bg-black text-white px-8 py-3 rounded-xl font-medium transition text-sm">
+            Explore Collection
+        </a>
+    </div>
+<% } %>
+</main>
+
+<footer class="bg-brand-footer text-white py-12 mt-auto">
+<div class="max-w-7xl mx-auto px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
+<div>
+<h4 class="font-medium text-lg mb-4">About</h4>
+<ul class="space-y-2 text-sm text-gray-300">
+<li><a class="hover:text-brand-gold transition" href="#">Learn More</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-medium text-lg mb-4">Shop</h4>
+<ul class="space-y-2 text-sm text-gray-300">
+<li><a class="hover:text-brand-gold transition" href="/shop">View Collections</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-medium text-lg mb-4">Contact</h4>
+<ul class="space-y-2 text-sm text-gray-300">
+<li><a class="hover:text-brand-gold transition" href="#">Get in Touch</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-medium text-lg mb-4">Follow Us</h4>
+<div class="flex space-x-4">
+<a class="text-gray-300 hover:text-brand-gold transition text-xl" href="#"><i class="fab fa-facebook-f"></i></a>
+<a class="text-gray-300 hover:text-brand-gold transition text-xl" href="#"><i class="fab fa-instagram"></i></a>
+<a class="text-gray-300 hover:text-brand-gold transition text-xl" href="#"><i class="fab fa-twitter"></i></a>
+</div>
+</div>
+</div>
+<div class="max-w-7xl mx-auto px-8 mt-12 pt-8 border-t border-white/10 text-center text-xs text-gray-400">
+<p>© 2024 sneako. All rights reserved.</p>
+</div>
+</footer>
+</body>
+</html>

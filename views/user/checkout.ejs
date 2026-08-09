@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Checkout - SNEAKO</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              dark: '#1C1917', 
+              brown: '#574230', 
+              lightBrown: '#C5A880', 
+              bg: '#F9F6F0', 
+              text: '#3E3124', 
+              muted: '#735F4C', 
+            },
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'], 
+            }
+          }
+        }
+      }
+    }
+  </script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+<style data-purpose="custom-utilities">
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F9F6F0;
+      color: #3E3124;
+    }
+    
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #F9F6F0; }
+    ::-webkit-scrollbar-thumb { background: #C5A880; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #574230; }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+<header class="bg-brand-dark text-white sticky top-0 z-50">
+<div class="container mx-auto px-6 py-4 flex items-center justify-between">
+<a class="text-xl font-bold tracking-widest uppercase" href="/home">SNEAKO</a>
+<nav class="hidden md:flex space-x-8 text-sm">
+<a class="hover:text-brand-lightBrown transition-colors" href="/shop">Men's Collection</a>
+<a class="hover:text-brand-lightBrown transition-colors" href="/shop">Women's Collection</a>
+<a class="hover:text-brand-lightBrown transition-colors" href="/shop">Kids Collection</a>
+</nav>
+<div class="flex items-center space-x-6">
+<div class="relative hidden sm:block">
+<input class="bg-white text-gray-800 text-sm rounded-full pl-4 pr-10 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-lightBrown w-48 transition-all" placeholder="Search..." type="text"/>
+<i class="fa-solid fa-search absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500"></i>
+</div>
+<div class="flex space-x-4">
+<a class="hover:text-brand-lightBrown transition-colors" href="#"><i class="fa-regular fa-heart"></i></a>
+<a class="text-brand-lightBrown transition-colors" href="/cart"><i class="fa-solid fa-shopping-cart"></i></a>
+<a class="hover:text-brand-lightBrown transition-colors" href="/profile"><i class="fa-regular fa-user"></i></a>
+</div>
+</div>
+</div>
+</header>
+
+<main class="flex-grow container mx-auto px-6 py-8 md:py-12 max-w-5xl">
+<div class="mb-10">
+<h1 class="text-3xl md:text-4xl font-bold mb-2">Checkout</h1>
+<p class="text-brand-muted text-sm md:text-base">Please review your order and delivery details before proceeding to payment.</p>
+</div>
+
+<% if (cart && cart.items && cart.items.length > 0) { %>
+<form id="checkoutForm">
+<div class="flex flex-col lg:flex-row gap-8">
+    <div class="lg:w-2/3 space-y-6">
+        
+        <section class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100" data-purpose="order-details">
+            <h2 class="text-xl font-bold mb-6">Order Details</h2>
+            <div class="space-y-6">
+                <% cart.items.forEach(item => { %>
+                <div class="flex items-start gap-4 pb-6 border-b border-gray-100 last:border-0 last:pb-0 relative">
+                    <div class="w-24 h-24 bg-gray-50 rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center p-2">
+                        <img alt="<%= item.productId.name %>" class="w-full h-full object-contain mix-blend-multiply" src="<%= item.productId.images && item.productId.images.length > 0 ? '/uploads/products/' + item.productId.images[0] : 'https://via.placeholder.com/150' %>"/>
+                    </div>
+                    <div class="flex-grow">
+                        <h3 class="font-semibold text-brand-text mb-1"><%= item.productId.name %></h3>
+                        <p class="text-sm text-brand-muted mb-4">Size: <%= item.size || 'Standard' %></p>
+                        <div class="flex items-center gap-6">
+                            <div class="flex items-center space-x-4 border border-gray-200 rounded-md px-3 py-1 text-sm bg-gray-50">
+                                <span class="text-brand-muted text-xs">Qty:</span>
+                                <span class="font-medium w-4 text-center"><%= item.quantity %></span>
+                            </div>
+                            <span class="font-bold text-[#D4A373]">₹<%= item.productId.price %></span>
+                        </div>
+                    </div>
+                </div>
+                <% }) %>
+            </div>
+            <a href="/cart" class="text-sm font-medium text-brand-lightBrown hover:text-brand-brown mt-4 inline-block transition-colors"><i class="fa-solid fa-arrow-left mr-1"></i> Return to Cart to Edit</a>
+        </section>
+
+        <section class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100" data-purpose="delivery-address">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold">Delivery Address</h2>
+                <a href="/address/add" class="text-sm font-medium text-brand-lightBrown hover:text-brand-brown transition-colors">
+                    + Add New Address
+                </a>
+            </div>
+
+            <% if (addresses && addresses.length > 0) { %>
+                <div class="grid md:grid-cols-2 gap-4 mb-6">
+                    <% addresses.forEach((address, index) => { %>
+                        <label class="border-2 <%= index === 0 ? 'border-brand-lightBrown bg-brand-lightBrown bg-opacity-10' : 'border-gray-200 hover:border-brand-lightBrown' %> rounded-xl p-4 cursor-pointer relative transition-all block address-card">
+                            
+                            <input type="radio" name="selectedAddress" value="<%= address._id %>" <%= index === 0 ? 'checked' : '' %> class="absolute top-5 right-5 text-brand-lightBrown focus:ring-brand-lightBrown w-4 h-4 cursor-pointer">
+                            
+                            <h3 class="font-semibold mb-2 pr-8 uppercase text-xs tracking-wider text-brand-muted"><%= address.addressType || 'Home' %></h3>
+                            
+                            <div class="text-sm text-brand-text leading-relaxed">
+                                <p class="font-semibold mb-1"><%= address.fullName %></p>
+                                <p><%= address.addressLine1 %></p>
+                                <% if (address.addressLine2) { %>
+                                    <p><%= address.addressLine2 %></p>
+                                <% } %>
+                                <p><%= address.city %>, <%= address.state %></p>
+                                <p class="font-medium mt-1">PIN: <%= address.pincode %></p>
+                                <p class="mt-1 text-xs text-brand-muted">Phone: <%= address.phone %></p>
+                            </div>
+                        </label>
+                    <% }) %>
+                </div>
+            <% } else { %>
+                <div class="bg-red-50 border border-red-100 rounded-xl p-6 text-center mb-6">
+                    <div class="text-red-500 mb-2"><i class="fa-solid fa-map-location-dot text-2xl"></i></div>
+                    <h3 class="font-semibold text-red-800 mb-1">No Delivery Address Found</h3>
+                    <p class="text-sm text-red-600 mb-4">You must add a delivery address before placing your order.</p>
+                    <a href="/address/add" class="inline-block bg-red-600 text-white px-6 py-2 rounded-lg text-sm font-medium hover:bg-red-700 transition-colors">
+                        Add Address Now
+                    </a>
+                </div>
+            <% } %>
+        </section>
+    </div>
+
+    <div class="lg:w-1/3">
+        <aside class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 sticky top-24" data-purpose="order-summary">
+            <h2 class="text-xl font-bold mb-6">Order Summary</h2>
+            
+            <% 
+               let subtotal = 0;
+               cart.items.forEach(item => { subtotal += item.productId.price * item.quantity; });
+               let deliveryFee = subtotal > 5000 ? 0 : 150; 
+               let tax = Math.round(subtotal * 0.18); 
+               let finalTotal = subtotal + deliveryFee + tax;
+            %>
+
+            <div class="space-y-4 mb-6 text-sm">
+                <div class="flex justify-between">
+                    <span class="text-brand-muted">Subtotal</span>
+                    <span class="font-medium">₹<%= subtotal %></span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-brand-muted">Delivery Fee</span>
+                    <span class="font-medium"><%= deliveryFee === 0 ? 'FREE' : '₹' + deliveryFee %></span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-brand-muted">Tax (18%)</span>
+                    <span class="font-medium">₹<%= tax %></span>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-100 pt-4 mb-8">
+                <div class="flex justify-between items-center">
+                    <span class="font-bold text-lg">Total</span>
+                    <span class="font-bold text-lg text-[#D4A373]">₹<%= finalTotal %></span>
+                </div>
+            </div>
+            
+            <div class="mb-6 space-y-3">
+                <h3 class="font-semibold text-sm mb-2">Payment Method</h3>
+                
+                <label class="flex items-center space-x-3 p-3 border border-brand-lightBrown bg-brand-lightBrown bg-opacity-10 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                    <input type="radio" name="paymentMethod" value="Razorpay" checked class="text-brand-dark focus:ring-brand-dark w-4 h-4">
+                    <div class="flex flex-col">
+                        <span class="text-sm font-medium">Pay Online (Razorpay)</span>
+                        <span class="text-xs text-green-600 font-medium mt-0.5">Recommended (UPI, Cards, NetBanking)</span>
+                    </div>
+                </label>
+
+                <label class="flex items-center space-x-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                    <input type="radio" name="paymentMethod" value="COD" class="text-brand-dark focus:ring-brand-dark w-4 h-4">
+                    <span class="text-sm font-medium">Cash on Delivery (COD)</span>
+                </label>
+            </div>
+
+            <button type="submit" id="submitBtn" <%= (!addresses || addresses.length === 0) ? 'disabled' : '' %> class="w-full bg-brand-dark text-white py-4 rounded-xl font-medium hover:bg-gray-800 transition-colors mb-4 shadow-md disabled:bg-gray-400 disabled:cursor-not-allowed">
+                <%= (!addresses || addresses.length === 0) ? 'Add Address to Continue' : 'Place Order' %>
+            </button>
+            <p class="text-xs text-center text-gray-500 leading-relaxed px-4">
+                By continuing, you agree to our Terms & Conditions and Privacy Policy.
+            </p>
+        </aside>
+    </div>
+</div>
+</form>
+<% } else { %>
+    <div class="bg-white rounded-xl p-12 text-center shadow-sm border border-gray-100">
+        <h2 class="text-xl font-bold mb-2">Your cart is currently empty</h2>
+        <a href="/shop" class="inline-block mt-4 bg-brand-dark text-white px-8 py-3 rounded-xl font-medium hover:bg-gray-800 transition-colors text-sm">Explore Collection</a>
+    </div>
+<% } %>
+</main>
+<footer class="bg-brand-brown text-white/80 py-12 text-sm mt-auto">
+<div class="container mx-auto px-6">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
+<div>
+<h4 class="text-white font-semibold mb-4">About</h4>
+<ul class="space-y-2">
+<li><a class="hover:text-white transition-colors" href="#">Learn More</a></li>
+</ul>
+</div>
+<div>
+<h4 class="text-white font-semibold mb-4">Shop</h4>
+<ul class="space-y-2">
+<li><a class="hover:text-white transition-colors" href="/shop">View Collections</a></li>
+</ul>
+</div>
+<div>
+<h4 class="text-white font-semibold mb-4">Contact</h4>
+<ul class="space-y-2">
+<li><a class="hover:text-white transition-colors" href="#">Get in Touch</a></li>
+</ul>
+</div>
+<div>
+<h4 class="text-white font-semibold mb-4">Follow Us</h4>
+<div class="flex space-x-4">
+<a class="hover:text-white transition-colors" href="#"><i class="fa-brands fa-facebook-f"></i></a>
+<a class="hover:text-white transition-colors" href="#"><i class="fa-brands fa-instagram"></i></a>
+<a class="hover:text-white transition-colors" href="#"><i class="fa-brands fa-twitter"></i></a>
+</div>
+</div>
+</div>
+<div class="text-center pt-8 border-t border-white/10 text-xs">
+<p>© 2024 Sneako. All rights reserved.</p>
+</div>
+</div>
+</footer>
+
+<script>
+    // Visual toggles for address selection
+    document.querySelectorAll('input[name="selectedAddress"]').forEach((radio) => {
+        radio.addEventListener('change', function() {
+            document.querySelectorAll('.address-card').forEach(card => {
+                card.classList.remove('border-brand-lightBrown', 'bg-brand-lightBrown', 'bg-opacity-10');
+                card.classList.add('border-gray-200');
+            });
+            if(this.checked) {
+                this.closest('.address-card').classList.add('border-brand-lightBrown', 'bg-brand-lightBrown', 'bg-opacity-10');
+                this.closest('.address-card').classList.remove('border-gray-200');
+            }
+        });
+    });
+
+    // Form Submission & Razorpay Pop-up Handling
+    document.getElementById('checkoutForm')?.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'Processing Order...';
+
+        const formData = new FormData(this);
+        const data = Object.fromEntries(formData.entries());
+
+        try {
+            const response = await fetch('/order/place', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+
+            // Handle Server Error Responses (Out of stock, COD Limits, etc.)
+            if (!result.success) {
+                alert(result.message);
+                submitBtn.disabled = false;
+                submitBtn.innerText = 'Place Order';
+                return;
+            }
+
+            // Route 1: Successful COD Order
+            if (result.method === 'COD') {
+                alert(result.message);
+                window.location.href = '/home'; // Will redirect to a proper success page later
+            } 
+            
+            // Route 2: Fire Up Razorpay Portal
+            else if (result.method === 'Razorpay') {
+                const options = {
+                    "key": result.key_id, 
+                    "amount": result.order.amount, 
+                    "currency": "INR",
+                    "name": "SNEAKO Premium",
+                    "description": "Footwear Order Payment",
+                    "order_id": result.order.id, 
+                    "handler": function (response){
+                        // Payment Successful!
+                        alert("Payment Processed Successfully!");
+                        window.location.href = '/home'; // Will redirect to a proper success page later
+                    },
+                    "theme": { "color": "#1C1917" }
+                };
+                
+                const rzp = new Razorpay(options);
+                
+                rzp.on('payment.failed', function (response){
+                    alert("Payment Failed or Cancelled. Please try again.");
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = 'Place Order';
+                });
+                
+                rzp.open();
+            }
+
+        } catch (error) {
+            console.error(error);
+            alert("A critical error occurred connecting to the server.");
+            submitBtn.disabled = false;
+            submitBtn.innerText = 'Place Order';
+        }
+    });
+</script>
+</body>
+</html>

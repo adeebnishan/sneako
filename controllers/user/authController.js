@@ -1,4 +1,4 @@
-const User = require('../models/userModel');
+const User = require('../../models/userModel');
 const bcrypt = require('bcryptjs');
 const nodemailer = require('nodemailer');
 
@@ -18,12 +18,13 @@ exports.registerUser = async (req, res) => {
         let { fullName, email, password, confirmPassword, referralCode } = req.body;
         fullName = fullName.trim(); email = email.trim(); password = password.trim();
 
-        if (!fullName || !email || !password) return res.render('signup', { error: "All fields are required." });
+        if (!fullName || !email || !password) return res.render('user/signup', { error: "All fields are required." });
 
         const existingUser = await User.findOne({ email });
-        if (existingUser) return res.render('signup', { error: "This email is already registered." });
+        if (existingUser) return res.render('user/signup', { error: "This email is already registered." });
 
         const otp = Math.floor(1000 + Math.random() * 9000).toString();
+        console.log("👉 CRITICAL: CURRENT REGISTERING OTP IS:", otp);
         req.session.tempUserData = { fullName, email, password, referralCode };
         req.session.otp = otp;
         req.session.otpExpiry = Date.now() + 60000; 
@@ -34,9 +35,9 @@ exports.registerUser = async (req, res) => {
             subject: "Verify your SNEAKO account",
             html: `<b>Your verification code is: ${otp}</b>`
         });
-        res.render('otp', { email, timeLeft: 60 }); 
+        res.render('user/otp', { email, timeLeft: 60 });
     } catch (error) {
-        res.render('signup', { error: "Error sending OTP." });
+        res.render('user/signup', { error: "Error sending OTP." });
     }
 };
 
@@ -64,10 +65,7 @@ exports.verifyOTP = async (req, res) => {
             }
 
             if (req.session.tempUpdateData) {
-                //  Extract profileImage alongside the other data
                 const { fullName, email, phone, birthday, gender, profileImage } = req.session.tempUpdateData;
-                
-                // Parse the date string into a Date object for MongoDB
                 const parsedBirthday = birthday ? new Date(birthday) : null;
                 
                 await User.findByIdAndUpdate(req.user._id, { 
@@ -76,7 +74,7 @@ exports.verifyOTP = async (req, res) => {
                     phone, 
                     birthday: parsedBirthday, 
                     gender,
-                    profileImage //  Save the image path if it was updated
+                    profileImage 
                 });
                 
                 req.session.tempUpdateData = null;
@@ -91,19 +89,17 @@ exports.verifyOTP = async (req, res) => {
                 req.session.otp = null;
                 req.session.tempUserData = null;
                 
-                // 🔥 FIXED: Added { keepSessionInfo: true } to protect the Admin session during OTP login
                 req.login(newUser, { keepSessionInfo: true }, (err) => {
                     if (err) return res.status(500).send("Login failed.");
                     return res.redirect('/home');
                 });
             }
         } else {
-            // CALCULATE EXACT REMAINING TIME ON WRONG OTP
             let remainingTime = 0;
             if (req.session.otpExpiry) {
                 remainingTime = Math.max(0, Math.floor((req.session.otpExpiry - currentTime) / 1000));
             }
-            res.render('otp', { error: "Invalid OTP", email: email, timeLeft: remainingTime });
+            res.render('user/otp', { error: "Invalid OTP", email: email, timeLeft: remainingTime });
         }
     } catch (error) {
         res.status(500).send("Error verifying OTP.");
@@ -114,7 +110,7 @@ exports.verifyOTP = async (req, res) => {
 exports.resendOTP = async (req, res) => {
     try {
         const target = req.session.tempUserData || req.session.tempUpdateData;
-        if (!target) return res.render('signup', { error: "Session expired." });
+        if (!target) return res.render('user/signup', { error: "Session expired." });
 
         const email = target.email;
         const newOtp = Math.floor(1000 + Math.random() * 9000).toString();
@@ -127,7 +123,7 @@ exports.resendOTP = async (req, res) => {
             subject: "Your New Verification Code",
             html: `<b>Your new code: ${newOtp}</b>`
         });
-        res.render('otp', { message: "New OTP sent!", email, timeLeft: 60 });
+        res.render('user/otp', { message: "New OTP sent!", email, timeLeft: 60 });
     } catch (error) {
         res.status(500).send("Error resending OTP.");
     }
@@ -138,12 +134,13 @@ exports.loginUser = async (req, res) => {
     try {
         let { email, password } = req.body;
         const user = await User.findOne({ email: email.trim() });
-        if (!user) return res.render('login', { error: "User not found." });
-        if (user.is_blocked) return res.render('login', { error: "Account suspended." });
+
+        if (!user) return res.render('user/login', { error: "User not found." });
+        if (user.is_blocked) return res.render('user/login', { error: "Account suspended." });
 
         const isMatch = await bcrypt.compare(password.trim(), user.password);
-        if (!isMatch) return res.render('login', { error: "Incorrect password." });
-
+        if (!isMatch) return res.render('user/login', { error: "Incorrect password." });
+        
         req.login(user, { keepSessionInfo: true }, (err) => {
             if (err) return res.status(500).send("Session error.");
             return res.redirect('/home');
@@ -158,7 +155,7 @@ exports.loadProfile = async (req, res) => {
     try {
         const user = await User.findById(req.user._id).lean();
         if (!user) return res.redirect('/login');
-        res.render('profile', { user });
+        res.render('user/profile', { user });
     } catch (error) {
         res.status(500).send("Error loading profile");
     }
@@ -167,7 +164,7 @@ exports.loadProfile = async (req, res) => {
 exports.loadEditProfile = async (req, res) => {
     try {
         const user = await User.findById(req.user._id).lean();
-        res.render('editProfile', { user }); 
+        res.render('user/editProfile', { user }); 
     } catch (error) {
         res.redirect('/profile');
     }
@@ -179,23 +176,20 @@ exports.updateProfile = async (req, res) => {
         const { fullName, email, phone, birthday, gender } = req.body;
         const currentUser = await User.findById(req.user._id);
 
-        //  Handle Image Upload via Multer
-        let profileImage = currentUser.profileImage; // keep the existing image by default
+        let profileImage = currentUser.profileImage; 
         if (req.file) {
-            profileImage = '/uploads/profiles/' + req.file.filename; // set new path if file exists
+            profileImage = '/uploads/profiles/' + req.file.filename; 
         }
 
-        // SECURITY: Block Google users from changing email
         if (currentUser.googleId && email !== currentUser.email) {
-            return res.render('editProfile', { user: currentUser, error: "Google users cannot change their email address." });
+            return res.render('user/editProfile', { user: currentUser, error: "Google users cannot change their email address." });
         }
 
         if (email !== currentUser.email) {
             const emailExists = await User.findOne({ email });
-            if (emailExists) return res.render('editProfile', { user: currentUser, error: "Email already in use." });
+            if (emailExists) return res.render('user/editProfile', { user: currentUser, error: "Email already in use." });
 
             const otp = Math.floor(1000 + Math.random() * 9000).toString();
-            //  Add profileImage to session data so it doesn't get lost
             req.session.tempUpdateData = { fullName, email, phone, birthday, gender, profileImage };
             req.session.otp = otp;
             req.session.otpExpiry = Date.now() + 60000; 
@@ -206,10 +200,9 @@ exports.updateProfile = async (req, res) => {
                 subject: "Verify your new email address",
                 html: `<b>Code: ${otp}</b>`
             });
-            return res.render('otp', { email, timeLeft: 60, isUpdate: true }); 
+            return res.render('user/otp', { email, timeLeft: 60, isUpdate: true }); 
         }
 
-        // Parse the date string into a Date object for direct MongoDB updates
         const parsedBirthday = birthday ? new Date(birthday) : null;
 
         await User.findByIdAndUpdate(req.user._id, { 
@@ -217,7 +210,7 @@ exports.updateProfile = async (req, res) => {
             phone, 
             birthday: parsedBirthday, 
             gender,
-            profileImage // ✅ Save the new profile image
+            profileImage 
         });
         res.redirect('/profile?message=Updated');
     } catch (error) {
@@ -229,17 +222,16 @@ exports.changePassword = async (req, res) => {
     try {
         const user = await User.findById(req.user._id);
         
-        // SECURITY: Block Google users
         if (user.googleId) return res.status(403).send("Google users cannot change password.");
 
         const { currentPassword, newPassword, confirmPassword } = req.body;
         if (newPassword !== confirmPassword) {
-            return res.render('editProfile', { user, error: "New passwords do not match!" });
+            return res.render('user/editProfile', { user, error: "New passwords do not match!" });
         }
 
         const isMatch = await bcrypt.compare(currentPassword, user.password);
         if (!isMatch) {
-            return res.render('editProfile', { user, error: "Incorrect current password!" });
+            return res.render('user/editProfile', { user, error: "Incorrect current password!" });
         }
 
         const otp = Math.floor(1000 + Math.random() * 9000).toString();
@@ -253,24 +245,19 @@ exports.changePassword = async (req, res) => {
             subject: "Security Alert: Verify Password Change",
             html: `<b>Your verification code to change password is: ${otp}</b>`
         });
-        res.render('otp', { email: user.email, timeLeft: 60, isPasswordUpdate: true });
+        res.render('user/otp', { email: user.email, timeLeft: 60, isPasswordUpdate: true });
     } catch (error) {
         res.status(500).send("Error initiating password change");
     }
 }; 
 
-// --- ADDRESS MANAGEMENT ---
-
-//  HELPER FUNCTION FOR ADDRESS VALIDATION
+/// --- ADDRESS MANAGEMENT ---
 const validateAddressData = (data) => {
-    const nameRegex = /^[A-Za-z\s]{3,50}$/; // Only letters and spaces, 3-50 chars
-    
-    // Clean the phone string: remove '+91' or spaces if present before checking database constraints
+    const nameRegex = /^[A-Za-z\s]{3,50}$/; 
     let cleanPhone = data.phone.trim().replace('+91', '').replace(/\s/g, '');
-    const phoneRegex = /^[0-9]{10}$/;       // Exactly 10 digits
-
-    const pinRegex = /^[0-9]{6}$/;          // Exactly 6 digits
-    const cityStateRegex = /^[A-Za-z\s]{2,50}$/; // Only letters and spaces
+    const phoneRegex = /^[0-9]{10}$/; 
+    const pinRegex = /^[0-9]{6}$/; 
+    const cityStateRegex = /^[A-Za-z\s]{2,50}$/; 
 
     if (!nameRegex.test(data.fullName.trim())) return "Invalid Name: Only letters and spaces allowed (min 3 characters).";
     if (!phoneRegex.test(cleanPhone)) return "Invalid Phone: Core mobile number must be exactly 10 digits.";
@@ -281,7 +268,6 @@ const validateAddressData = (data) => {
     return null; 
 };
 
-//  AUTO-FIXER ADDED HERE
 exports.loadAddresses = async (req, res) => {
     try {
         const user = await User.findById(req.user._id);
@@ -295,7 +281,8 @@ exports.loadAddresses = async (req, res) => {
         }
 
         const leanUser = await User.findById(req.user._id).lean();
-        res.render('address', { user: req.user, addresses: leanUser.addresses || [] });
+        
+        res.render('user/address', { user: req.user, addresses: leanUser.addresses || [] });
     } catch (error) {
         console.error("Address Load Error:", error);
         res.status(500).send("Error loading addresses");
@@ -303,17 +290,17 @@ exports.loadAddresses = async (req, res) => {
 };
 
 exports.loadAddAddress = async (req, res) => {
-    res.render('addAddress', { user: req.user });
+    res.render('user/addAddress', { user: req.user });
 };
 
 exports.addAddress = async (req, res) => {
     try {
         const { fullName, phone, email, addressLine1, addressLine2, city, state, pincode, addressType } = req.body;
         
-        // BACKEND VALIDATION CHECK
         const validationError = validateAddressData(req.body);
         if (validationError) {
-            return res.render('addAddress', { user: req.user, error: validationError });
+            
+            return res.render('user/addAddress', { user: req.user, error: validationError });
         }
 
         const newAddress = { fullName, phone, email, addressLine1, addressLine2, city, state, pincode, addressType, isDefault: false };
@@ -334,7 +321,8 @@ exports.loadEditAddress = async (req, res) => {
         const user = await User.findById(req.user._id).lean();
         const address = user.addresses.find(addr => addr._id.toString() === req.params.id);
         if (!address) return res.redirect('/address');
-        res.render('editAddress', { user, address });
+        // FIXED: Changed 'editAddress' to 'user/editAddress'
+        res.render('user/editAddress', { user, address });
     } catch (error) {
         res.redirect('/address');
     }
@@ -344,12 +332,12 @@ exports.editAddress = async (req, res) => {
     try {
         const { fullName, phone, email, addressLine1, addressLine2, city, state, pincode, addressType } = req.body;
         
-        // BACKEND VALIDATION CHECK
         const validationError = validateAddressData(req.body);
         if (validationError) {
             const user = await User.findById(req.user._id).lean();
             const address = user.addresses.find(addr => addr._id.toString() === req.params.id);
-            return res.render('editAddress', { user, address, error: validationError });
+            // FIXED: Changed 'editAddress' to 'user/editAddress'
+            return res.render('user/editAddress', { user, address, error: validationError });
         }
 
         await User.findOneAndUpdate(
@@ -362,16 +350,13 @@ exports.editAddress = async (req, res) => {
     }
 };
 
-// Auto-assign next address to default if the default address is deleted
 exports.deleteAddress = async (req, res) => {
     try {
         const user = await User.findById(req.user._id);
         
-        // Find the address being deleted to see if it was the default
         const addressToDelete = user.addresses.find(addr => addr._id.toString() === req.params.id);
         const isDeletingDefault = addressToDelete ? addressToDelete.isDefault : false;
 
-        // Filter out the deleted address
         user.addresses = user.addresses.filter(addr => addr._id.toString() !== req.params.id);
 
         if (isDeletingDefault && user.addresses.length > 0) {
@@ -382,5 +367,111 @@ exports.deleteAddress = async (req, res) => {
         res.json({ success: true });
     } catch (error) {
         res.status(500).json({ success: false });
+    }
+};
+// --- FORGOT PASSWORD LOGIC ---
+exports.loadForgotPassword = (req, res) => {
+    res.render('user/forgotPassword', { error: null });
+};
+
+exports.sendForgotOTP = async (req, res) => {
+    try {
+        const { email } = req.body;
+        const user = await User.findOne({ email: email.trim() });
+
+        if (!user) {
+            return res.render('user/forgotPassword', { error: "No account found with that email address." });
+        }
+        
+        if (user.googleId) {
+            return res.render('user/forgotPassword', { error: "Google users cannot reset password here. Please login with Google." });
+        }
+
+        const otp = Math.floor(1000 + Math.random() * 9000).toString();
+        
+        req.session.resetPasswordAuth = { email: user.email, otp: otp };
+        req.session.otpExpiry = Date.now() + 60000;
+
+        await transporter.sendMail({
+            from: `"SNEAKO Support" <${process.env.EMAIL_USER}>`,
+            to: user.email,
+            subject: "SNEAKO - Password Reset Verification",
+            html: `<b>Your password reset verification code is: ${otp}</b>`
+        });
+
+        res.redirect('/forgot-otp');
+    } catch (error) {
+        console.error("Forgot Password Error:", error);
+        res.render('user/forgotPassword', { error: "Something went wrong sending the email. Try again." });
+    }
+};
+
+exports.loadForgotOTP = (req, res) => {
+    if (!req.session.resetPasswordAuth) return res.redirect('/forgot-password');
+    
+    // Calculate how much time is left on the OTP
+    let remainingTime = 0;
+    if (req.session.otpExpiry) {
+        remainingTime = Math.max(0, Math.floor((req.session.otpExpiry - Date.now()) / 1000));
+    }
+
+    res.render('user/forgotOTP', { 
+        email: req.session.resetPasswordAuth.email, 
+        error: null,
+        timeLeft: remainingTime 
+    });
+};
+
+exports.verifyForgotOTP = (req, res) => {
+    const { otp } = req.body; 
+    const sessionData = req.session.resetPasswordAuth;
+
+    if (!sessionData) return res.redirect('/forgot-password');
+    const currentTime = Date.now();
+
+    if (otp === sessionData.otp && currentTime < req.session.otpExpiry) {
+        req.session.resetPasswordAuth.verified = true;
+        res.redirect('/reset-password');
+    } else {
+        // FIXED: Dynamically calculate time remaining so the countdown timer 
+        // doesn't break or reset on an invalid submission attempt!
+        let remainingTime = 0;
+        if (req.session.otpExpiry) {
+            remainingTime = Math.max(0, Math.floor((req.session.otpExpiry - currentTime) / 1000));
+        }
+
+        res.render('user/forgotOTP', { 
+            email: sessionData.email, 
+            error: "Invalid or expired OTP. Please try again.",
+            timeLeft: remainingTime // Added this to prevent EJS view errors
+        });
+    }
+};
+
+exports.loadResetPassword = (req, res) => {
+    const sessionData = req.session.resetPasswordAuth;
+    if (!sessionData || !sessionData.verified) return res.redirect('/forgot-password');
+    res.render('user/resetPassword', { error: null });
+};
+
+exports.resetPassword = async (req, res) => {
+    try {
+        const { newPassword, confirmPassword } = req.body;
+        const sessionData = req.session.resetPasswordAuth;
+
+        if (!sessionData || !sessionData.verified) return res.redirect('/forgot-password');
+
+        if (newPassword !== confirmPassword) {
+            return res.render('user/resetPassword', { error: "Passwords do not match." });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        await User.updateOne({ email: sessionData.email }, { $set: { password: hashedPassword } });
+
+        delete req.session.resetPasswordAuth;
+        res.redirect('/login');
+    } catch (error) {
+        console.error("Reset Password Error:", error);
+        res.render('user/resetPassword', { error: "Failed to securely reset password." });
     }
 };

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Category List - Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style data-purpose="typography">
+    body { font-family: 'Hanken Grotesk', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #C5A880; border-radius: 10px; }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'brand-tan': '#C5A880',
+            'brand-pink-light': '#F1E1DF',
+            'brand-pink-lighter': '#FDF9F6',
+            'brand-gray': '#F8F6F4',
+            'brand-text-dark': '#2D2D2D',
+            'brand-text-muted': '#6B7280',
+            'brand-green-light': '#D1FAE5',
+            'brand-green-text': '#059669',
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="bg-brand-pink-lighter text-brand-text-dark antialiased h-screen flex flex-col overflow-hidden relative">
+  
+  <header class="bg-brand-tan px-8 py-5 flex items-center shrink-0" data-purpose="top-navigation">
+    <div class="flex items-center gap-2">
+      <span class="text-2xl font-bold tracking-tight text-gray-900">Sneako</span>
+      <span class="text-2xl font-bold tracking-tight text-gray-800 ml-2">Admin</span>
+    </div>
+  </header>
+  
+  <div class="flex flex-1 overflow-hidden">
+    
+    <aside class="w-64 bg-brand-pink-light flex flex-col shrink-0 border-r border-brand-pink-light" data-purpose="sidebar-navigation">
+      <nav class="flex-1 overflow-y-auto py-8 px-4 flex flex-col gap-2">
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/dashboard">
+          <i class="ph ph-house text-xl"></i> Dashboard
+        </a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/products">
+          <i class="ph ph-bag text-xl"></i> Products
+        </a>
+        <a class="flex items-center gap-3 px-4 py-3 bg-white text-gray-900 rounded-lg shadow-sm font-semibold transition-colors" href="/admin/categories">
+          <i class="ph ph-squares-four text-xl"></i> Categories
+        </a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/orders">
+          <i class="ph ph-clipboard-text text-xl"></i> Orders
+        </a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/users">
+          <i class="ph ph-users text-xl"></i> Customers
+        </a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/analytics">
+          <i class="ph ph-chart-bar text-xl"></i> Analytics
+        </a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/coupons">
+          <i class="ph ph-ticket text-xl"></i> Coupons
+        </a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/banner">
+          <i class="ph ph-image text-xl"></i> Banner
+        </a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/offers">
+          <i class="ph ph-tag text-xl"></i> Offers
+        </a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/settings">
+          <i class="ph ph-gear text-xl"></i> Settings
+        </a>
+      </nav>
+      <div class="p-6">
+        <a href="/admin/logout" class="w-full flex items-center justify-center gap-2 bg-brand-tan text-white px-4 py-3 rounded-lg font-semibold shadow-sm hover:bg-opacity-90 transition-opacity">
+          <i class="ph ph-sign-out text-xl"></i> Logout
+        </a>
+      </div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto p-10 bg-brand-pink-lighter" data-purpose="main-content-area">
+      <div class="max-w-6xl mx-auto bg-brand-pink-light/50 rounded-2xl p-8 min-h-full flex flex-col">
+        
+        <div class="flex items-center justify-between mb-8">
+          <h1 class="text-3xl font-bold text-gray-900">Category List</h1>
+          
+          <div class="flex items-center gap-4">
+            <form action="/admin/categories" method="GET" class="relative">
+              <input type="text" name="search" value="<%= searchQuery %>" placeholder="Search categories..." 
+                     class="px-4 py-3 rounded-lg border-none shadow-sm focus:ring-2 focus:ring-brand-tan w-64 bg-white/80 placeholder-gray-400">
+              <button type="submit" class="absolute right-3 top-3.5 text-gray-500 hover:text-brand-tan">
+                <i class="ph ph-magnifying-glass text-lg"></i>
+              </button>
+              
+            </form>
+
+            <a href="/admin/categories/add" class="flex items-center gap-2 bg-brand-tan text-white px-6 py-3 rounded-lg font-semibold shadow-sm hover:bg-opacity-90 transition-opacity">
+              <i class="ph ph-plus text-lg"></i> Add Category
+            </a>
+          </div>
+        </div>
+
+        <% if (typeof error !== 'undefined' && error) { %>
+          <div class="mb-6 p-4 bg-red-100 border-l-4 border-red-500 text-red-700 text-sm font-semibold rounded-r-md">
+            <%= error %>
+          </div>
+        <% } %>
+
+        <div class="bg-transparent rounded-xl flex-1">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-white/80 text-gray-500 text-sm font-semibold uppercase tracking-wider rounded-t-xl overflow-hidden">
+                <th class="py-5 px-6 rounded-tl-xl w-1/3">Category Name</th>
+                <th class="py-5 px-6 w-1/3">Status</th>
+                <th class="py-5 px-6 rounded-tr-xl text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="text-gray-800 text-lg">
+              
+              <% if (categories.length > 0) { %>
+                <% categories.forEach(category => { %>
+                  <tr class="border-b border-gray-200/50 hover:bg-white/30 transition-colors">
+                    <td class="py-6 px-6 font-bold"><%= category.name %></td>
+                    
+                    <td class="py-6 px-6">
+                      <span class="inline-flex items-center px-4 py-1 rounded-full text-sm font-medium bg-brand-green-light text-brand-green-text">
+                        Active
+                      </span>
+                    </td>
+                    
+                    <td class="py-6 px-6 text-right">
+                      <div class="flex items-center justify-end gap-6 text-base font-medium text-gray-600">
+                        <button data-id="<%= category._id %>" data-name="<%= category.name %>" data-desc="<%= category.description || '' %>" onclick="openEditModal(this)" class="hover:text-brand-tan transition-colors">Edit</button>
+                        <button onclick="confirmDelete('<%= category._id %>')" class="hover:text-red-500 transition-colors">Delete</button>
+                      </div>
+                    </td>
+                  </tr>
+                <% }) %>
+              <% } else { %>
+                <tr>
+                  <td colspan="3" class="py-8 text-center text-gray-500">No categories found.</td>
+                </tr>
+              <% } %>
+              </tbody>
+          </table>
+        </div>
+
+        <% if (totalPages > 0) { %>
+        <div class="mt-8 flex items-center justify-between text-gray-500 pb-2">
+          <p class="text-base">Showing Page <%= currentPage %> of <%= totalPages %></p>
+          <div class="flex items-center gap-2">
+            <% if (currentPage > 1) { %>
+              <a href="?page=<%= currentPage - 1 %>&search=<%= searchQuery %>" class="p-2 hover:bg-white/50 rounded-md transition-colors text-gray-400 hover:text-gray-700">
+                <i class="ph ph-caret-left"></i>
+              </a>
+            <% } %>
+            <% for(let i = 1; i <= totalPages; i++) { %>
+              <a href="?page=<%= i %>&search=<%= searchQuery %>" class="w-10 h-10 flex items-center justify-center font-semibold rounded-md shadow-sm transition-colors <%= currentPage === i ? 'bg-brand-tan text-white' : 'hover:bg-white/50 text-gray-600' %>"><%= i %></a>
+            <% } %>
+            <% if (currentPage < totalPages) { %>
+              <a href="?page=<%= currentPage + 1 %>&search=<%= searchQuery %>" class="p-2 hover:bg-white/50 rounded-md transition-colors text-gray-400 hover:text-gray-700">
+                <i class="ph ph-caret-right"></i>
+              </a>
+            <% } %>
+          </div>
+        </div>
+        <% } %>
+
+      </div>
+    </main>
+  </div>
+
+  <div id="editCategoryModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true">
+    <div onclick="closeEditModal()" class="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity cursor-pointer"></div>
+    <div class="relative w-full max-w-md bg-brand-pink-light rounded-2xl shadow-2xl overflow-hidden transform transition-all">
+      <form id="editCategoryForm" action="" method="POST">
+        <div class="px-8 py-6">
+          <h2 class="text-2xl font-bold text-gray-900">Edit Category</h2>
+        </div>
+        <div class="px-8 pb-6 space-y-5">
+          <div class="flex flex-col gap-2">
+            <label class="text-xs font-bold text-gray-600 uppercase tracking-wide" for="edit-category-name">Category Name</label>
+            <input type="text" id="edit-category-name" name="name" required class="block w-full rounded-lg border-white bg-white px-4 py-3 text-gray-800 focus:ring-2 focus:ring-brand-tan focus:border-brand-tan shadow-sm transition-colors"/>
+          </div>
+          <div class="flex flex-col gap-2">
+            <label class="text-xs font-bold text-gray-600 uppercase tracking-wide" for="edit-category-description">Description</label>
+            <textarea id="edit-category-description" name="description" rows="3" class="block w-full rounded-lg border-white bg-white px-4 py-3 text-gray-800 focus:ring-2 focus:ring-brand-tan focus:border-brand-tan shadow-sm transition-colors resize-none"></textarea>
+          </div>
+        </div>
+        <div class="px-8 py-5 flex justify-start gap-3">
+          <button type="submit" class="px-6 py-2.5 rounded-lg text-sm font-semibold text-white bg-brand-tan hover:bg-opacity-90 transition-colors shadow-sm w-1/2">
+            Save Changes
+          </button>
+          <button type="button" onclick="closeEditModal()" class="px-6 py-2.5 rounded-lg text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 transition-colors shadow-sm w-1/2">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // EDIT MODAL LOGIC
+    function openEditModal(button) {
+      // Grab data from the clicked row
+      const id = button.getAttribute('data-id');
+      const name = button.getAttribute('data-name');
+      const desc = button.getAttribute('data-desc');
+
+      // Populate the form fields
+      document.getElementById('edit-category-name').value = name;
+      document.getElementById('edit-category-description').value = desc;
+
+      // Update the form action URL to point to this specific category ID
+      document.getElementById('editCategoryForm').action = `/admin/categories/edit/${id}`;
+
+      // Show the modal
+      document.getElementById('editCategoryModal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editCategoryModal').classList.add('hidden');
+    }
+
+    // DELETE LOGIC
+    async function confirmDelete(categoryId) {
+      const result = await Swal.fire({
+        title: 'Are you sure?',
+        text: "Do you really want to delete this category?",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#2D2D2D',
+        cancelButtonColor: '#C5A880',
+        confirmButtonText: 'Yes, delete it!'
+      });
+
+      if (result.isConfirmed) {
+        try {
+          const response = await fetch(`/admin/categories/delete/${categoryId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' }
+          });
+          const data = await response.json();
+          if (response.ok) {
+            Swal.fire({ title: 'Deleted!', text: 'Category has been removed.', icon: 'success', confirmButtonColor: '#2D2D2D' })
+            .then(() => { window.location.reload(); });
+          } else {
+            Swal.fire('Error!', data.message || 'Something went wrong.', 'error');
+          }
+        } catch (error) {
+          console.error(error);
+          Swal.fire('Error!', 'Failed to contact the server.', 'error');
+        }
+      }
+    }
+  </script>
+</body>
+</html>

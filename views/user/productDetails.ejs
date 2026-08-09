@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SNEAKO - <%= product.name %></title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+<style>
+    body { font-family: 'Hanken Grotesk', sans-serif; background-color: #f6f4f0; color: #262626; }
+    .header-bg { background-color: #4f3b26; }
+    .footer-bg  { background-color: #262626; }
+    .text-primary-brown { color: #8a6a4b; }
+    .bg-dark-btn { background-color: #262626; color: white; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* FIX #7: Proper zoom — overflow hidden on container, scale on image only */
+    #imageZoomContainer {
+        overflow: hidden;
+        cursor: crosshair;
+    }
+    #mainProductImage {
+        transition: transform 0.08s ease-out;
+        transform-origin: center center;
+        will-change: transform;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+</style>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            surface: '#f6f4f0', 'surface-container': '#ffffff',
+            primary: '#262626', 'primary-light': '#8a6a4b', 'footer-dark': '#262626'
+          },
+          fontFamily: { sans: ['Hanken Grotesk', 'sans-serif'] },
+          borderRadius: { 'custom': '8px' }
+        }
+      }
+    }
+</script>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+<!-- ===== HEADER ===== -->
+<header class="header-bg text-white py-4 px-8 sticky top-0 z-50 flex items-center justify-between">
+    <div class="flex items-center gap-10">
+        <a class="text-2xl font-bold tracking-wider" href="/">SNEAKO</a>
+        <nav class="hidden md:flex gap-6 text-sm font-medium text-white/80">
+            <a class="hover:text-white transition-colors" href="/shop">All</a>
+            <% categories.forEach(cat => { %>
+                <a class="hover:text-white transition-colors" href="/shop?category=<%= cat._id %>"><%= cat.name %></a>
+            <% }) %>
+        </nav>
+    </div>
+
+    <div class="flex items-center gap-6">
+        <form action="/shop" method="GET" class="relative hidden lg:block w-64">
+            <input name="search" class="w-full rounded-full py-2 px-4 pr-10 text-primary focus:outline-none focus:ring-2 focus:ring-primary-light border-none text-sm" placeholder="Search sneakers..." type="text"/>
+            <button type="submit" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </button>
+        </form>
+        <div class="flex gap-4 items-center text-lg text-white/90">
+            <a class="hover:text-white" href="#"><i class="fa-regular fa-heart"></i></a>
+            <a class="hover:text-white" href="/cart"><i class="fa-solid fa-cart-shopping"></i></a>
+            <a class="hover:text-white" href="/profile"><i class="fa-regular fa-user"></i></a>
+        </div>
+    </div>
+</header>
+
+<main class="flex-grow">
+
+<!-- ===== PRODUCT SECTION ===== -->
+<section class="py-12 px-4 md:px-8">
+  <div class="container mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+
+    <!-- LEFT: Image gallery -->
+    <div class="space-y-6">
+      <!-- FIX #7: Zoom container -->
+      <div id="imageZoomContainer" class="bg-white rounded-lg shadow-sm border border-gray-100 aspect-[4/3] flex items-center justify-center p-8 relative">
+        <img alt="<%= product.name %>"
+             id="mainProductImage"
+             src="<%= product.images && product.images.length > 0 ? '/uploads/products/' + product.images[0] : 'https://via.placeholder.com/600x450?text=No+Image' %>"/>
+      </div>
+
+      <!-- Thumbnails -->
+      <div class="grid grid-cols-4 gap-4">
+        <% if (product.images && product.images.length > 0) { %>
+          <% product.images.slice(0, 4).forEach((img, index) => { %>
+            <button onclick="changeMainImage('/uploads/products/<%= img %>', this)"
+                    class="thumbnail-btn bg-white <%= index === 0 ? 'border-2 border-primary' : 'border border-gray-200 hover:border-primary' %> rounded-md overflow-hidden aspect-square flex items-center justify-center p-2 transition-colors">
+              <img alt="Thumbnail <%= index + 1 %>" class="w-full h-full object-cover" src="/uploads/products/<%= img %>"/>
+            </button>
+          <% }) %>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- RIGHT: Product info & add to cart -->
+    <div class="space-y-8 py-4">
+      <div>
+        <h1 class="text-4xl font-bold mb-4 text-primary"><%= product.name %></h1>
+        <p class="text-gray-600 leading-relaxed"><%= product.description %></p>
+      </div>
+
+      <div class="text-3xl font-bold text-primary-light">₹<%= product.price %></div>
+
+      <div class="flex items-center space-x-2">
+        <div class="text-yellow-500 text-sm flex space-x-1">
+          <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+          <i class="fas fa-star"></i><i class="fas fa-star-half-alt"></i>
+        </div>
+        <span class="text-sm text-gray-500">(<%= product.reviews ? product.reviews.length : 0 %> reviews)</span>
+      </div>
+
+      <!-- FIX #5: Out-of-stock guard on product detail page -->
+      <% if (product.stock <= 0) { %>
+        <div class="bg-red-50 border border-red-200 rounded-lg p-6 text-center space-y-2">
+          <div class="text-red-500 text-3xl"><i class="fas fa-ban"></i></div>
+          <p class="font-bold text-red-700 text-lg">Out of Stock</p>
+          <p class="text-sm text-red-500">This product is currently unavailable. Check back soon.</p>
+        </div>
+        <a href="/shop" class="w-full bg-gray-200 text-gray-600 py-4 rounded-md font-medium text-center block">
+          Browse Other Sneakers
+        </a>
+      <% } else { %>
+
+        <!-- ADD TO CART FORM -->
+        <form action="/cart/add" method="POST" class="space-y-6">
+          <input type="hidden" name="productId" value="<%= product._id %>">
+          <input type="hidden" id="selectedSizeInput" name="size" value="<%= product.sizes && product.sizes.length > 0 ? product.sizes[0] : '' %>">
+          <input type="hidden" id="selectedQuantityInput" name="quantity" value="1">
+
+          <!-- Size selection -->
+          <div class="space-y-3">
+            <div class="font-medium text-sm">Select Size</div>
+            <div class="flex flex-wrap gap-3">
+              <% if (product.sizes && product.sizes.length > 0) { %>
+                <% product.sizes.forEach((size, idx) => { %>
+                  <button type="button" onclick="selectSize('<%= size %>', this)"
+                          class="size-btn w-12 h-12 rounded-custom border border-gray-300 flex items-center justify-center hover:border-primary transition-colors <%= idx === 0 ? 'bg-primary text-white border-primary' : 'bg-white text-gray-700' %>">
+                    <%= size %>
+                  </button>
+                <% }) %>
+              <% } else { %>
+                <span class="text-sm text-gray-500">Standard Fit</span>
+              <% } %>
+            </div>
+          </div>
+
+          <!-- Quantity — FIX #3: capped at min(stock, 5) -->
+          <div class="space-y-3">
+            <div class="font-medium text-sm">Quantity
+              <span class="text-xs text-gray-500 font-normal ml-2">(max <%= Math.min(product.stock, 5) %> per order)</span>
+            </div>
+            <div class="flex items-center space-x-4">
+              <button type="button" onclick="updateQty(-1)"
+                      class="w-10 h-10 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50">
+                <i class="fas fa-minus text-xs"></i>
+              </button>
+              <span id="qtyDisplay" class="font-medium w-4 text-center">1</span>
+              <button type="button" onclick="updateQty(1)"
+                      class="w-10 h-10 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50">
+                <i class="fas fa-plus text-xs"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Stock level indicator -->
+          <% if (product.stock <= 5) { %>
+            <p class="text-amber-600 text-sm font-semibold">
+              <i class="fas fa-exclamation-triangle mr-1"></i> Only <%= product.stock %> left in stock — order soon!
+            </p>
+          <% } %>
+
+          <div class="pt-4">
+            <button type="submit" class="w-full bg-dark-btn text-white py-4 rounded-custom font-medium hover:bg-gray-800 transition-colors shadow-md">
+              Add to Cart
+            </button>
+          </div>
+        </form>
+
+      <% } %>
+
+      <div class="flex items-center space-x-2 text-sm text-gray-500 pt-2">
+        <i class="fas fa-truck"></i>
+        <span>Free shipping on orders above ₹5000</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="border-t border-gray-200 container mx-auto"/>
+
+<!-- Product Details Section -->
+<section class="py-16 px-4 md:px-8 container mx-auto">
+  <h2 class="text-3xl font-bold mb-6 text-primary">Product Details</h2>
+  <p class="text-gray-600 mb-12 max-w-2xl leading-relaxed">
+    Crafted from premium full-grain leather, these shoes are designed for durability,
+    comfort, and everyday style. Built with precision, they offer a refined look suitable for
+    both formal and casual wear.
+  </p>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+    <div class="space-y-8">
+      <div><h3 class="font-bold mb-2">Material</h3><p class="text-gray-600">Premium Italian full-grain leather</p></div>
+      <div><h3 class="font-bold mb-2">Color</h3><p class="text-gray-600">Rich Cognac Brown</p></div>
+      <div><h3 class="font-bold mb-2">Fit</h3><p class="text-gray-600">True to size, standard width</p></div>
+    </div>
+    <div class="space-y-8 border-l border-gray-200 pl-0 md:pl-12">
+      <div><h3 class="font-bold mb-2">Finish</h3><p class="text-gray-600">Smooth polished surface with refined detailing</p></div>
+      <div>
+        <h3 class="font-bold mb-4">Care</h3>
+        <ul class="list-disc list-inside text-gray-600 space-y-2">
+          <li>Clean with soft, damp cloth</li>
+          <li>Apply leather conditioner monthly</li>
+          <li>Use shoe trees when not worn</li>
+          <li>Avoid prolonged water exposure</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Reviews Section -->
+<section class="bg-white border-t border-gray-100 py-16 px-4 md:px-8">
+  <div class="max-w-5xl mx-auto">
+    <h2 class="font-bold text-2xl mb-8 text-primary">Customer Reviews</h2>
+    <div class="space-y-4 mb-8">
+      <% if (product.reviews && product.reviews.length > 0) { %>
+        <% product.reviews.forEach(review => { %>
+          <div class="bg-gray-50 p-6 rounded-lg shadow-sm border border-gray-100">
+            <div class="flex justify-between items-start mb-2">
+              <span class="font-medium"><%= review.userName %></span>
+              <div class="text-sm flex space-x-1 text-yellow-500">
+                <% for(let i = 1; i <= 5; i++) { %>
+                  <i class="<%= i <= review.rating ? 'fas' : 'far' %> fa-star"></i>
+                <% } %>
+              </div>
+            </div>
+            <p class="text-gray-600 text-sm leading-relaxed"><%= review.comment %></p>
+          </div>
+        <% }) %>
+      <% } else { %>
+        <p class="text-sm text-gray-500 italic py-4">No reviews yet. Be the first to share your thoughts!</p>
+      <% } %>
+    </div>
+    <% if (product.stock > 0) { %>
+      <button onclick="toggleReviewModal(true)" class="bg-dark-btn text-white py-3 px-8 rounded-custom font-medium hover:bg-gray-800 transition-colors text-sm shadow-sm">
+        Write a Review
+      </button>
+    <% } %>
+  </div>
+</section>
+
+<!-- Related Products -->
+<section class="py-16 px-4 md:px-8 container mx-auto">
+  <h2 class="text-3xl font-bold mb-10 text-primary uppercase">You May Also Like</h2>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <% if(relatedProducts && relatedProducts.length > 0) { %>
+      <% relatedProducts.slice(0, 4).forEach(rel => { %>
+        <div class="bg-white rounded-custom p-4 flex flex-col shadow-sm border border-gray-50 relative group h-full">
+          <div class="aspect-square bg-[#f8f9fa] rounded-md mb-4 flex items-center justify-center overflow-hidden p-4">
+            <img alt="<%= rel.name %>" class="object-contain w-full h-full transition-transform duration-300 hover:scale-105"
+                 src="<%= rel.images && rel.images.length > 0 ? '/uploads/products/' + rel.images[0] : 'https://via.placeholder.com/300' %>"/>
+          </div>
+          <div class="mt-auto pt-4 text-center">
+            <h3 class="font-bold text-sm mb-1"><%= rel.name %></h3>
+            <p class="text-primary-light font-bold text-sm mb-4">₹<%= rel.price %></p>
+            <% if (rel.stock > 0) { %>
+              <a href="/product/<%= rel._id %>" class="w-full bg-dark-btn text-white py-2 rounded-custom text-sm font-medium hover:bg-gray-800 transition-colors block">View Details</a>
+            <% } else { %>
+              <span class="w-full bg-gray-200 text-gray-500 py-2 rounded-custom text-sm font-medium block cursor-not-allowed">Out of Stock</span>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+    <% } else { %>
+      <p class="text-sm text-gray-500 italic col-span-full">No related sneakers found.</p>
+    <% } %>
+  </div>
+</section>
+
+</main>
+
+<!-- Review Modal -->
+<div id="reviewModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+  <div class="bg-white rounded-lg max-w-md w-full p-6 shadow-2xl relative border border-gray-200">
+    <button type="button" onclick="toggleReviewModal(false)" class="absolute top-4 right-4 text-gray-400 hover:text-primary transition-colors">
+      <i class="fas fa-times text-lg"></i>
+    </button>
+    <h3 class="text-2xl font-bold mb-2 text-primary">Write a Review</h3>
+    <form action="/product-review-submit" method="POST" class="space-y-4">
+      <input type="hidden" name="productId" value="<%= product._id %>">
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">Rating</label>
+        <select name="rating" class="w-full border border-gray-300 rounded-md p-2.5 text-sm focus:ring-primary focus:border-primary outline-none">
+          <option value="5">⭐⭐⭐⭐ge (5/5 Exceptional)</option>
+          <option value="4">⭐⭐⭐⭐ (4/5 Recommend)</option>
+          <option value="3">⭐⭐⭐ (3/5 Average)</option>
+          <option value="2">⭐⭐ (2/5 Below Par)</option>
+          <option value="1">⭐ (1/5 Poor)</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">Comment</label>
+        <textarea name="comment" required rows="4"
+                  class="w-full border border-gray-300 rounded-md p-2.5 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
+                  placeholder="Share your experience with fit, comfort, and quality..."></textarea>
+      </div>
+      <button type="submit" class="w-full bg-dark-btn text-white py-3 rounded-custom font-medium hover:bg-gray-800 transition-colors text-sm shadow-md">
+        Submit Review
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- ===== FOOTER ===== -->
+<footer class="footer-bg text-white pt-16 pb-8 px-8 mt-auto">
+    <div class="container mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 mb-12 border-b border-gray-700 pb-12">
+        <div class="md:col-span-1">
+            <h2 class="text-3xl font-serif tracking-widest mb-2">SNEAKO</h2>
+            <p class="text-gray-400 italic font-serif">Walk with confidence</p>
+        </div>
+        <div>
+            <h3 class="text-lg font-medium mb-6 tracking-wide">About</h3>
+            <ul class="space-y-4 text-gray-400 text-sm"><li><a class="hover:text-white transition-colors" href="#">Our story</a></li></ul>
+        </div>
+        <div>
+            <h3 class="text-lg font-medium mb-6 tracking-wide">Shop</h3>
+            <ul class="space-y-4 text-gray-400 text-sm"><li><a class="hover:text-white transition-colors" href="/shop">All collection</a></li></ul>
+        </div>
+        <div>
+            <h3 class="text-lg font-medium mb-6 tracking-wide">Contact</h3>
+            <ul class="space-y-4 text-gray-400 text-sm"><li><a class="hover:text-white transition-colors" href="#">Get in touch</a></li></ul>
+        </div>
+    </div>
+    <div class="container mx-auto text-center text-gray-500 text-sm">
+        <p>© 2026 SNEAKO All rights reserved.</p>
+    </div>
+</footer>
+<script>
+  // ── Thumbnail swap ──
+  function changeMainImage(imgSrc, btnElement) {
+    document.getElementById('mainProductImage').src = imgSrc;
+    document.querySelectorAll('.thumbnail-btn').forEach(btn => {
+      btn.classList.remove('border-2', 'border-primary');
+      btn.classList.add('border', 'border-gray-200', 'hover:border-primary');
+    });
+    btnElement.classList.remove('border', 'border-gray-200', 'hover:border-primary');
+    btnElement.classList.add('border-2', 'border-primary');
+  }
+
+  // ── Size selection ──
+  function selectSize(size, btnElement) {
+    document.getElementById('selectedSizeInput').value = size;
+    document.querySelectorAll('.size-btn').forEach(btn => {
+        btn.classList.remove('bg-primary', 'text-white', 'border-primary');
+        btn.classList.add('bg-white', 'text-gray-700');
+    });
+    btnElement.classList.remove('bg-white', 'text-gray-700');
+    btnElement.classList.add('bg-primary', 'text-white', 'border-primary');
+  }
+
+  // Bounded quantity control using string injection to keep the IDE linter quiet
+  const stockValue = parseInt("<%= product.stock || 0 %>", 10);
+  const MAX_QTY  = stockValue ? Math.min(stockValue, 5) : 1;
+  let currentQty = 1;
+
+  function updateQty(amount) {
+    const newQty = currentQty + amount;
+    if (newQty < 1)       return; 
+    if (newQty > MAX_QTY) return; 
+    currentQty = newQty;
+    document.getElementById('qtyDisplay').textContent = currentQty;
+    document.getElementById('selectedQuantityInput').value = currentQty;
+  }
+
+  // Smooth image zoom container tracking
+  const zoomContainer = document.getElementById('imageZoomContainer');
+  const zoomImage     = document.getElementById('mainProductImage');
+
+  if (zoomContainer && zoomImage) {
+    zoomContainer.addEventListener('mousemove', function(e) {
+      const rect = zoomContainer.getBoundingClientRect();
+      const xPct = ((e.clientX - rect.left) / rect.width)  * 100;
+      const yPct = ((e.clientY - rect.top)  / rect.height) * 100;
+      zoomImage.style.transformOrigin = `${xPct}% ${yPct}%`;
+      zoomImage.style.transform       = 'scale(2.2)';
+    });
+
+    zoomContainer.addEventListener('mouseleave', function() {
+      zoomImage.style.transformOrigin = 'center center';
+      zoomImage.style.transform       = 'scale(1)';
+    });
+  }
+
+  // Review modal toggle
+  function toggleReviewModal(show) {
+    document.getElementById('reviewModal').classList.toggle('hidden', !show);
+  }
+</script>
+</body>
+</html>

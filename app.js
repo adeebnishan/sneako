@@ -7,8 +7,8 @@ const connectDB = require('./config/db');
 require('./config/passport');
 
 // --- IMPORT ROUTES ---
-const authRoutes = require('./routes/authRoutes');
-const adminRoutes = require('./routes/adminRoutes'); // New Admin Routes
+const authRoutes = require('./routes/user/authRoutes');    
+const adminRoutes = require('./routes/admin/adminRoutes'); 
 
 const app = express();
 
@@ -22,13 +22,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
-// 3. Prevent Back-Button Caching
-app.use((req, res, next) => {
-    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
-    next();
-});
-
-// 4. Session Setup 
+// 3. Session Setup 
 app.use(session({
     secret: process.env.SESSION_SECRET || 'sneako_secret',
     resave: false,
@@ -39,9 +33,22 @@ app.use(session({
     }
 }));
 
-// 5. Passport Setup
+
+
+
+// 4. Passport Setup
 app.use(passport.initialize());
 app.use(passport.session());
+
+// 5. Secure Route Bouncer (Moved below Passport so sessions are tracked perfectly)
+app.use((req, res, next) => {
+    // Force browser to fetch live data from server every single time they click back/forward
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    
+    // Pass user variable globally to all templates to prevent undefined EJS render crashes
+    res.locals.user = req.user || null;
+    next();
+});
 
 // 6. Use Modular Routes
 app.use('/', authRoutes);        
@@ -60,3 +67,13 @@ app.listen(PORT, () => {
     console.log(`🔗 User Side: http://localhost:${PORT}/signup`);
     console.log(`🔗 Admin Side: http://localhost:${PORT}/admin/login`);
 });
+
+
+
+
+
+
+
+
+
+

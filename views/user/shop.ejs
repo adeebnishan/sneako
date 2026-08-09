@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SNEAKO - Shop Collection</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+<style>
+    body { font-family: 'Hanken Grotesk', sans-serif; background-color: #f6f4f0; color: #262626; }
+    .header-bg { background-color: #4f3b26; }
+    .footer-bg  { background-color: #262626; }
+    .text-primary-brown { color: #8a6a4b; }
+    .bg-dark-btn { background-color: #262626; color: white; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            surface: '#f6f4f0', 'surface-container': '#ffffff',
+            primary: '#262626', 'primary-light': '#8a6a4b', 'footer-dark': '#262626'
+          },
+          fontFamily: { sans: ['Hanken Grotesk', 'sans-serif'] },
+          borderRadius: { 'custom': '8px' }
+        }
+      }
+    }
+</script>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+<!-- ===== HEADER ===== -->
+<header class="header-bg text-white py-4 px-8 sticky top-0 z-50 flex items-center justify-between">
+    <div class="flex items-center gap-10">
+        <a class="text-2xl font-bold tracking-wider" href="/">SNEAKO</a>
+        <nav class="hidden md:flex gap-6 text-sm font-medium text-white/80">
+            <a class="hover:text-white transition-colors <%= !currentFilters.category ? 'text-white border-b-2 border-white' : '' %>" href="/shop">All</a>
+            <% categories.forEach(cat => { %>
+                <a class="hover:text-white transition-colors <%= currentFilters.category === String(cat._id) ? 'text-white border-b-2 border-white' : '' %>"
+                   href="/shop?category=<%= cat._id %>"><%= cat.name %></a>
+            <% }) %>
+        </nav>
+    </div>
+
+    <div class="flex items-center gap-6">
+        <!--
+            FIX: Search is now a real <form> with action="/shop" and method="GET".
+            The input has name="search" so the value is sent to the server.
+            Hidden inputs preserve whatever category/sort/price filter is already active.
+        -->
+        <form action="/shop" method="GET" class="relative hidden lg:block w-64">
+            <% if (currentFilters.category) { %><input type="hidden" name="category" value="<%= currentFilters.category %>"><% } %>
+            <% if (currentFilters.price)    { %><input type="hidden" name="price"    value="<%= currentFilters.price %>"><% } %>
+            <% if (currentFilters.sort)     { %><input type="hidden" name="sort"     value="<%= currentFilters.sort %>"><% } %>
+            <input
+                name="search"
+                value="<%= currentFilters.search || '' %>"
+                class="w-full rounded-full py-2 px-4 pr-10 text-primary focus:outline-none focus:ring-2 focus:ring-primary-light border-none text-sm"
+                placeholder="Search sneakers..."
+                type="text"/>
+            <button type="submit" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </button>
+        </form>
+
+        <div class="flex gap-4 items-center text-lg text-white/90">
+            <a class="hover:text-white" href="#"><i class="fa-regular fa-heart"></i></a>
+            <!-- FIX: cart icon was href="#" -->
+            <a class="hover:text-white" href="/cart"><i class="fa-solid fa-cart-shopping"></i></a>
+            <a class="hover:text-white" href="/profile"><i class="fa-regular fa-user"></i></a>
+        </div>
+    </div>
+</header>
+
+<!-- ===== MAIN ===== -->
+<main class="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row gap-8">
+
+    <!-- ── SIDEBAR FILTERS ── -->
+    <aside class="w-full md:w-64 flex-shrink-0">
+        <form action="/shop" method="GET" class="space-y-8">
+
+            <!-- Preserve search and sort when applying sidebar filters -->
+            <% if (currentFilters.search)   { %><input type="hidden" name="search"   value="<%= currentFilters.search %>"><% } %>
+            <% if (currentFilters.sort)     { %><input type="hidden" name="sort"     value="<%= currentFilters.sort %>"><% } %>
+            <% if (currentFilters.category) { %><input type="hidden" name="category" value="<%= currentFilters.category %>"><% } %>
+
+            <div>
+                <h2 class="text-lg font-bold mb-4">Filters</h2>
+                <div class="bg-white rounded-custom p-4 shadow-sm border border-gray-100 mb-6">
+                    <div class="flex justify-between items-center cursor-pointer font-medium mb-3">
+                        <span>Category</span>
+                        <i class="fa-solid fa-chevron-down text-gray-400 text-xs"></i>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <a href="/shop<%= currentFilters.search ? '?search=' + encodeURIComponent(currentFilters.search) : '' %>"
+                           class="text-sm <%= !currentFilters.category ? 'text-primary font-bold' : 'text-gray-600 hover:text-primary' %>">All Collections</a>
+                        <% categories.forEach(cat => { %>
+                            <a href="/shop?category=<%= cat._id %><%= currentFilters.search ? '&search=' + encodeURIComponent(currentFilters.search) : '' %>"
+                               class="text-sm <%= currentFilters.category === String(cat._id) ? 'text-primary font-bold' : 'text-gray-600 hover:text-primary' %>">
+                               <%= cat.name %>
+                            </a>
+                        <% }) %>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Size Filter -->
+            <div>
+                <h3 class="text-sm font-semibold mb-3">Size</h3>
+                <div class="grid grid-cols-3 gap-2">
+                    <% [6, 7, 8, 9, 10, 11, 12].forEach(sz => { %>
+                        <label class="cursor-pointer border rounded py-2 text-sm text-center transition-colors
+                            <%= currentFilters.size.includes(String(sz)) ? 'bg-primary text-white border-primary' : 'bg-white text-gray-700 hover:border-primary border-gray-300' %>">
+                            <input type="checkbox" name="size" value="<%= sz %>" class="hidden"
+                                <%= currentFilters.size.includes(String(sz)) ? 'checked' : '' %>>
+                            <%= sz %>
+                        </label>
+                    <% }) %>
+                </div>
+            </div>
+
+            <!-- Price Range Filter -->
+            <div>
+                <h3 class="text-sm font-semibold mb-3">Price Range</h3>
+                <div class="space-y-3">
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input class="w-4 h-4 text-primary focus:ring-primary border-gray-300" name="price" value="0-2000"     type="radio" <%= currentFilters.price === '0-2000'     ? 'checked' : '' %>/>
+                        <span class="text-sm text-gray-700">Under ₹2000</span>
+                    </label>
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input class="w-4 h-4 text-primary focus:ring-primary border-gray-300" name="price" value="2000-4000"  type="radio" <%= currentFilters.price === '2000-4000'  ? 'checked' : '' %>/>
+                        <span class="text-sm text-gray-700">₹2000 – ₹4000</span>
+                    </label>
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input class="w-4 h-4 text-primary focus:ring-primary border-gray-300" name="price" value="4000-6000"  type="radio" <%= currentFilters.price === '4000-6000'  ? 'checked' : '' %>/>
+                        <span class="text-sm text-gray-700">₹4000 – ₹6000</span>
+                    </label>
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input class="w-4 h-4 text-primary focus:ring-primary border-gray-300" name="price" value="6000-above" type="radio" <%= currentFilters.price === '6000-above' ? 'checked' : '' %>/>
+                        <span class="text-sm text-gray-700">Over ₹6000</span>
+                    </label>
+                    <label class="flex items-center gap-3 cursor-pointer pt-2 border-t border-gray-200 mt-2">
+                        <input class="w-4 h-4 text-primary focus:ring-primary border-gray-300" name="price" value="" type="radio" <%= !currentFilters.price ? 'checked' : '' %>/>
+                        <span class="text-sm text-gray-500 italic">Any Price</span>
+                    </label>
+                </div>
+            </div>
+
+            <button type="submit" class="w-full bg-dark-btn py-3 rounded-custom font-medium hover:bg-gray-800 transition-colors shadow-md">
+                Apply Filters
+            </button>
+
+            <% if (currentFilters.size.length > 0 || currentFilters.price || currentFilters.search) { %>
+                <a href="/shop<%= currentFilters.category ? '?category=' + currentFilters.category : '' %>"
+                   class="block text-center text-sm text-gray-500 hover:text-primary mt-3 underline">
+                   Clear applied filters
+                </a>
+            <% } %>
+        </form>
+    </aside>
+
+    <!-- ── PRODUCT GRID ── -->
+    <div class="flex-grow">
+
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-[#4a3f35] mb-1">Our Collection</h1>
+                <!-- FIX: echo active search term so user knows what they searched -->
+                <% if (currentFilters.search) { %>
+                    <p class="text-gray-500 text-sm">Results for "<strong><%= currentFilters.search %></strong>" — <%= products.length %> product(s)</p>
+                <% } else { %>
+                    <p class="text-gray-500 text-sm">Showing <%= products.length %> product(s)</p>
+                <% } %>
+            </div>
+
+            <!--
+                FIX: Sort By is now a real <form> with a <select>.
+                Changing the select auto-submits via onchange and preserves all active filters.
+            -->
+            <form action="/shop" method="GET">
+                <% if (currentFilters.category) { %><input type="hidden" name="category" value="<%= currentFilters.category %>"><% } %>
+                <% if (currentFilters.search)   { %><input type="hidden" name="search"   value="<%= currentFilters.search %>"><% } %>
+                <% if (currentFilters.price)    { %><input type="hidden" name="price"    value="<%= currentFilters.price %>"><% } %>
+                <% currentFilters.size.forEach(s => { %><input type="hidden" name="size" value="<%= s %>"><% }) %>
+                <select name="sort" onchange="this.form.submit()"
+                    class="bg-dark-btn text-white py-2.5 px-4 rounded-custom font-medium text-sm cursor-pointer focus:outline-none">
+                    <option value=""           <%= !currentFilters.sort                    ? 'selected' : '' %>>Sort By</option>
+                    <option value="price_asc"  <%= currentFilters.sort === 'price_asc'  ? 'selected' : '' %>>Price: Low to High</option>
+                    <option value="price_desc" <%= currentFilters.sort === 'price_desc' ? 'selected' : '' %>>Price: High to Low</option>
+                    <option value="name_asc"   <%= currentFilters.sort === 'name_asc'   ? 'selected' : '' %>>Name: A – Z</option>
+                    <option value="name_desc"  <%= currentFilters.sort === 'name_desc'  ? 'selected' : '' %>>Name: Z – A</option>
+                </select>
+            </form>
+        </div>
+
+        <!-- Product Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+            <% if (products.length > 0) { %>
+                <% products.forEach(product => { %>
+                <div class="bg-white rounded-custom p-4 flex flex-col shadow-sm border border-gray-50 relative group">
+                    <button class="absolute top-4 right-4 text-gray-300 hover:text-red-500 transition-colors z-10">
+                        <i class="fa-regular fa-heart text-xl"></i>
+                    </button>
+
+                    <!-- FIX: Out-of-stock badge -->
+                    <% if (product.stock <= 0) { %>
+                        <div class="absolute top-4 left-4 bg-red-600 text-white text-xs font-bold px-2 py-1 rounded z-10">
+                            Out of Stock
+                        </div>
+                    <% } %>
+
+                    <div class="aspect-square bg-[#f8f9fa] rounded-md mb-4 flex items-center justify-center overflow-hidden p-4">
+                        <img alt="<%= product.name %>"
+                             class="w-full h-full object-contain hover:scale-105 transition-transform duration-300 <%= product.stock <= 0 ? 'opacity-50' : '' %>"
+                             src="<%= product.images && product.images.length > 0 ? '/uploads/products/' + product.images[0] : 'https://via.placeholder.com/300' %>"/>
+                    </div>
+
+                    <h3 class="font-bold text-lg mb-1"><%= product.name %></h3>
+                    <p class="text-primary-light font-bold text-lg mb-4">₹<%= product.price %></p>
+
+                    <!-- FIX: disabled state when out of stock -->
+                    <% if (product.stock <= 0) { %>
+                        <span class="mt-auto w-full bg-gray-300 text-gray-500 py-2.5 rounded-custom text-sm font-medium text-center block cursor-not-allowed">
+                            Out of Stock
+                        </span>
+                    <% } else { %>
+                        <a href="/product/<%= product._id %>"
+                           class="mt-auto w-full bg-dark-btn py-2.5 rounded-custom text-sm font-medium hover:bg-gray-800 transition-colors text-center block">
+                           View Details
+                        </a>
+                    <% } %>
+                </div>
+                <% }) %>
+            <% } else { %>
+                <div class="col-span-full py-16 text-center bg-white rounded-xl border border-gray-100 shadow-sm">
+                    <i class="fa-solid fa-shoe-prints text-4xl text-gray-300 mb-4"></i>
+                    <p class="text-gray-500 text-lg">No products match your current filters.</p>
+                    <a href="/shop" class="text-primary-light hover:underline mt-2 inline-block">View all products</a>
+                </div>
+            <% } %>
+        </div>
+
+        <!-- Pagination (static placeholder kept as-is) -->
+        <div class="flex justify-center gap-3">
+            <button class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center font-medium">1</button>
+            <button class="w-10 h-10 rounded-full border border-gray-300 text-gray-600 hover:border-primary hover:text-primary transition-colors flex items-center justify-center font-medium">2</button>
+        </div>
+    </div>
+
+</main>
+
+<!-- ===== FOOTER (unchanged) ===== -->
+<footer class="footer-bg text-white pt-16 pb-8 px-8 mt-auto">
+    <div class="container mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 mb-12 border-b border-gray-700 pb-12">
+        <div class="md:col-span-1">
+            <h2 class="text-3xl font-serif tracking-widest mb-2">SNEAKO</h2>
+            <p class="text-gray-400 italic font-serif">Walk with confidence</p>
+        </div>
+        <div>
+            <h3 class="text-lg font-medium mb-6 tracking-wide">About</h3>
+            <ul class="space-y-4 text-gray-400 text-sm"><li><a class="hover:text-white transition-colors" href="#">Our story</a></li></ul>
+        </div>
+        <div>
+            <h3 class="text-lg font-medium mb-6 tracking-wide">Shop</h3>
+            <ul class="space-y-4 text-gray-400 text-sm"><li><a class="hover:text-white transition-colors" href="/shop">All collection</a></li></ul>
+        </div>
+        <div>
+            <h3 class="text-lg font-medium mb-6 tracking-wide">Contact</h3>
+            <ul class="space-y-4 text-gray-400 text-sm"><li><a class="hover:text-white transition-colors" href="#">Get in touch</a></li></ul>
+        </div>
+    </div>
+    <div class="container mx-auto text-center text-gray-500 text-sm">
+        <p>© 2026 SNEAKO All rights reserved.</p>
+    </div>
+</footer>
+</body></html>

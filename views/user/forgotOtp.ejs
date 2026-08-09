@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SNEAKO - Verify OTP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        .font-inter { font-family: 'Inter', sans-serif; }
+        .bg-beige-input { background: #E3D3BE; }
+        .text-sneako-brown { color: #4B3621; }
+        .text-sneako-gold { color: #C8A97E; }
+    </style>
+</head>
+<body class="bg-[#F8F5F0] font-inter min-h-screen flex items-center justify-center p-6">
+    <div class="bg-white w-full max-w-[382px] p-10 rounded-xl shadow-lg relative">
+        <h2 class="text-[25.5px] font-bold text-sneako-brown mb-2">Enter OTP</h2>
+        <p class="text-[13.6px] text-[#4B5563] mb-6">We sent a 4-digit code to <br><span class="font-bold text-sneako-brown"><%= email %></span></p>
+
+        <% if (typeof error !== 'undefined' && error) { %>
+            <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-3 mb-6 rounded shadow-sm">
+                 <p class="text-[12px] font-medium"><%= error %></p>
+            </div>
+        <% } %>
+
+        <form action="/verify-forgot-otp" method="POST" class="space-y-4">
+            <div>
+                <label class="text-[11.9px] font-medium text-sneako-brown block mb-1">4-Digit Code</label>
+                <input type="text" name="otp" required maxlength="4" pattern="\d{4}" placeholder="••••"
+                       class="w-full h-[49.6px] px-4 rounded-lg bg-beige-input outline-none text-[#4B3621] text-center tracking-[0.5em] text-lg focus:ring-1 focus:ring-sneako-gold">
+            </div>
+            <button type="submit" class="w-full h-[48px] bg-[#1E1E1E] text-white rounded-lg font-medium text-[13.6px] mt-4 transition hover:bg-black active:scale-[0.98]">
+                Verify Code
+            </button>
+        </form>
+
+        <div class="mt-5 text-center text-[12.5px]">
+            <p id="timer-text" class="text-[#4B5563]">
+                Resend code in <span id="time" class="font-bold text-sneako-brown"><%= timeLeft %></span>s
+            </p>
+            
+            <div id="resend-container" style="display: none;">
+                <span class="text-[#4B5563]">Didn't receive the code?</span>
+                <a href="/forgot-password" class="text-sneako-brown font-bold hover:underline ml-1">Try Again</a>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let timeLeft = parseInt("<%= timeLeft %>") || 0;
+        const timeSpan = document.getElementById('time');
+        const timerText = document.getElementById('timer-text');
+        const resendDiv = document.getElementById('resend-container');
+
+        if (timeLeft > 0) {
+            const countdown = setInterval(() => {
+                timeLeft--;
+                timeSpan.textContent = timeLeft;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(countdown);
+                    timerText.style.display = 'none';
+                    resendDiv.style.display = 'block';
+                }
+            }, 1000);
+        } else {
+            timerText.style.display = 'none';
+            resendDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

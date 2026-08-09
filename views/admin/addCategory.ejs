@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Add Category - Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style data-purpose="typography">
+    body { font-family: 'Hanken Grotesk', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #C5A880; border-radius: 10px; }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: { extend: { colors: { 'brand-tan': '#C5A880', 'brand-pink-light': '#F1E1DF', 'brand-pink-lighter': '#FDF9F6', 'brand-gray': '#F8F6F4', 'brand-text-dark': '#2D2D2D', 'brand-text-muted': '#6B7280', 'brand-green-light': '#D1FAE5', 'brand-green-text': '#059669', } } }
+    }
+  </script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="bg-brand-pink-lighter text-brand-text-dark antialiased h-screen flex flex-col overflow-hidden relative">
+
+  <!-- ===== HEADER ===== -->
+  <header class="bg-brand-tan px-8 py-5 flex items-center shrink-0" data-purpose="top-navigation">
+    <div class="flex items-center gap-2">
+      <span class="text-2xl font-bold tracking-tight text-gray-900">Sneako</span>
+      <span class="text-2xl font-bold tracking-tight text-gray-800 ml-2">Admin</span>
+    </div>
+  </header>
+
+  <div class="flex flex-1 overflow-hidden">
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="w-64 bg-brand-pink-light flex flex-col shrink-0 border-r border-brand-pink-light" data-purpose="sidebar-navigation">
+      <nav class="flex-1 overflow-y-auto py-8 px-4 flex flex-col gap-2">
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/dashboard"><i class="ph ph-house text-xl"></i> Dashboard</a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/products"><i class="ph ph-bag text-xl"></i> Products</a>
+        <a class="flex items-center gap-3 px-4 py-3 bg-white text-gray-900 rounded-lg shadow-sm font-semibold transition-colors" href="/admin/categories"><i class="ph ph-squares-four text-xl"></i> Categories</a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/orders"><i class="ph ph-clipboard-text text-xl"></i> Orders</a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/users"><i class="ph ph-users text-xl"></i> Customers</a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/analytics"><i class="ph ph-chart-bar text-xl"></i> Analytics</a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/coupons"><i class="ph ph-ticket text-xl"></i> Coupons</a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/banner"><i class="ph ph-image text-xl"></i> Banner</a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/offers"><i class="ph ph-tag text-xl"></i> Offers</a>
+        <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/50 rounded-lg transition-colors font-medium" href="/admin/settings"><i class="ph ph-gear text-xl"></i> Settings</a>
+      </nav>
+      <div class="p-6">
+        <a href="/admin/logout" class="w-full flex items-center justify-center gap-2 bg-brand-tan text-white px-4 py-3 rounded-lg font-semibold shadow-sm hover:bg-opacity-90 transition-opacity"><i class="ph ph-sign-out text-xl"></i> Logout</a>
+      </div>
+    </aside>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="flex-1 overflow-y-auto p-10 bg-brand-pink-lighter" data-purpose="main-content-area">
+      <div class="max-w-2xl mx-auto">
+
+        <!-- Page Header -->
+        <div class="flex items-center gap-4 mb-8">
+          <a href="/admin/categories" class="flex items-center justify-center w-10 h-10 rounded-lg bg-white shadow-sm hover:bg-brand-tan hover:text-white transition-colors text-gray-500">
+            <i class="ph ph-arrow-left text-xl"></i>
+          </a>
+          <div>
+            <h1 class="text-3xl font-bold text-gray-900">Add Category</h1>
+            <p class="text-sm text-brand-text-muted mt-0.5">Create a new product category</p>
+          </div>
+        </div>
+
+        <!-- Error Banner (shown only when controller re-renders with an error) -->
+        <% if (typeof error !== 'undefined' && error) { %>
+          <div class="mb-6 p-4 bg-red-100 border-l-4 border-red-500 text-red-700 text-sm font-semibold rounded-r-md flex items-center gap-2">
+            <i class="ph ph-warning-circle text-lg"></i>
+            <%= error %>
+          </div>
+        <% } %>
+
+        <!-- Form Card -->
+        <div class="bg-brand-pink-light/60 rounded-2xl p-8 shadow-sm">
+          <form action="/admin/categories/add" method="POST" novalidate id="addCategoryForm">
+
+            <!-- Category Name -->
+            <div class="mb-6">
+              <label for="name" class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">
+                Category Name <span class="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                id="name"
+                name="name"
+                placeholder="e.g. Running Shoes"
+                value="<%= typeof formData !== 'undefined' ? formData.name : '' %>"
+                required
+                pattern=".*[a-zA-Z].*"
+                title="Must contain at least one letter. Cannot be only spaces or numbers."
+                class="block w-full rounded-lg border-white bg-white px-4 py-3 text-gray-800 placeholder-gray-400 focus:ring-2 focus:ring-brand-tan focus:border-brand-tan shadow-sm transition-colors"
+              />
+              <p class="text-xs text-brand-text-muted mt-1.5">Must contain at least one letter. No purely numeric names.</p>
+            </div>
+
+            <!-- Description -->
+            <div class="mb-8">
+              <label for="description" class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">
+                Description <span class="text-gray-400 font-normal">(optional)</span>
+              </label>
+              <textarea
+                id="description"
+                name="description"
+                rows="4"
+                placeholder="Brief description of this category..."
+                class="block w-full rounded-lg border-white bg-white px-4 py-3 text-gray-800 placeholder-gray-400 focus:ring-2 focus:ring-brand-tan focus:border-brand-tan shadow-sm transition-colors resize-none"
+              ><%= typeof formData !== 'undefined' ? formData.description : '' %></textarea>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-3">
+              <button
+                type="submit"
+                class="flex-1 flex items-center justify-center gap-2 bg-brand-tan text-white px-6 py-3 rounded-lg font-semibold shadow-sm hover:bg-opacity-90 transition-opacity"
+              >
+                <i class="ph ph-plus-circle text-xl"></i>
+                Add Category
+              </button>
+              <a
+                href="/admin/categories"
+                class="flex-1 flex items-center justify-center gap-2 bg-white text-gray-700 px-6 py-3 rounded-lg font-semibold shadow-sm hover:bg-gray-50 transition-colors"
+              >
+                <i class="ph ph-x-circle text-xl"></i>
+                Cancel
+              </a>
+            </div>
+
+          </form>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Client-side validation (trim + letter check before submit) -->
+  <script>
+    document.getElementById('addCategoryForm').addEventListener('submit', function (e) {
+      const nameInput = document.getElementById('name');
+      const trimmedName = nameInput.value.trim();
+
+      // Prevent submitting if blank or no letters
+      if (!trimmedName || !/[a-zA-Z]/.test(trimmedName)) {
+        e.preventDefault();
+        Swal.fire({
+          icon: 'warning',
+          title: 'Invalid Name',
+          text: 'Category name must contain at least one letter and cannot be empty or purely numeric.',
+          confirmButtonColor: '#C5A880'
+        });
+        nameInput.focus();
+        return;
+      }
+
+      // Write back trimmed value so backend receives clean data
+      nameInput.value = trimmedName;
+    });
+  </script>
+
+</body>
+</html>

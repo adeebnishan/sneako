@@ -2,50 +2,44 @@ const express = require('express');
 const router = express.Router();
 const passport = require('passport');
 
-//  ADDED MULTER AND PATH FOR IMAGE UPLOADS
 const multer = require('multer');
 const path = require('path');
 
-const authController = require('../controllers/authController');
-const isAuth = require('../middleware/isAuth');
+const authController = require('../../controllers/user/authController');
+const isAuth = require('../../middleware/isAuth');
+const shopController = require('../../controllers/user/shopController');
 
-// --- MULTER STORAGE CONFIGURATION ---
 const storage = multer.diskStorage({
     destination: function (req, file, cb) {
-        cb(null, 'public/uploads/profiles'); // Make sure this folder exists!
+        cb(null, 'public/uploads/profiles'); 
     },
     filename: function (req, file, cb) {
-        // Adds a timestamp to the filename to prevent overriding images with the same name
         cb(null, Date.now() + path.extname(file.originalname)); 
     }
 });
 const upload = multer({ storage: storage });
 
-
 // --- Profile Routes ---
 router.get('/profile', isAuth, authController.loadProfile);
 router.get('/profile/edit', isAuth, authController.loadEditProfile);
-
-//  ADDED MULTER MIDDLEWARE HERE
 router.post('/profile/edit', isAuth, upload.single('profileImage'), authController.updateProfile);
-
 router.post('/profile/change-password', isAuth, authController.changePassword);
 
 // --- Public View Routes ---
 router.get('/', (req, res) => {
     if (req.isAuthenticated && req.isAuthenticated()) return res.redirect('/home');
-    res.render('landing');
+    res.render('user/landing'); 
 });
 
 router.get('/login', (req, res) => {
     if (req.isAuthenticated && req.isAuthenticated()) return res.redirect('/home');
-    res.render('login');
+    res.render('user/login'); 
 });
 
 router.get('/signup', (req, res) => {
     if (req.isAuthenticated && req.isAuthenticated()) return res.redirect('/home');
-    res.render('signup');
-});
+    res.render('user/signup'); 
+}); 
 
 // Address Routes 
 router.get('/address', isAuth, authController.loadAddresses);
@@ -59,10 +53,17 @@ router.delete('/address/delete/:id', isAuth, authController.deleteAddress);
 router.get('/otp', (req, res) => {
     if (!req.session.tempUserData) return res.redirect('/signup');
     const timeLeft = req.query.timeLeft || 60;
-    res.render('otp', { email: req.session.tempUserData.email, timeLeft: timeLeft });
+    res.render('user/otp', { email: req.session.tempUserData.email, timeLeft: timeLeft }); 
 });
 
 router.get('/resend-otp', authController.resendOTP);
+
+router.get('/forgot-password', authController.loadForgotPassword);
+router.post('/forgot-password', authController.sendForgotOTP);
+router.get('/forgot-otp', authController.loadForgotOTP);
+router.post('/verify-forgot-otp', authController.verifyForgotOTP);
+router.get('/reset-password', authController.loadResetPassword);
+router.post('/reset-password', authController.resetPassword);
 
 // Auth Actions 
 router.post('/signup', authController.registerUser);
@@ -72,23 +73,38 @@ router.post('/verify-otp', authController.verifyOTP);
 // Google OAuth 
 router.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
 router.get('/auth/google/callback', 
-    
     passport.authenticate('google', { failureRedirect: '/login', keepSessionInfo: true }),
     (req, res) => res.redirect('/home')
 );
 
 // Protected Routes 
 router.get('/home', isAuth, (req, res) => {
-    res.render('home', { user: req.user });
+    res.render('user/home', { user: req.user }); 
 });
 
-//  Logout 
-//  Use keepSessionInfo to safely log out the user without destroying the Admin session!
 router.get('/logout', (req, res, next) => {
     req.logout({ keepSessionInfo: true }, (err) => {
         if (err) return next(err);
         res.redirect('/');
     });
 });
+
+// --- SHOP NAVIGATION COLLECTION ---
+router.get('/shop', shopController.loadShop);
+router.get('/product/:id', shopController.loadProductDetails);
+router.post('/cart/add', isAuth, shopController.addToCart);
+
+// --- PRODUCT REVIEW HANDLING ---
+router.post('/product-review-submit', isAuth, shopController.addProductReview);
+
+// --- SHOPPING CART INTERFACE ROUTES ---
+router.get('/cart', isAuth, shopController.loadCart);
+router.post('/cart/update-quantity', isAuth, shopController.updateCartQuantity);
+router.post('/cart/remove', isAuth, shopController.removeFromCart);
+
+// --- CHECKOUT PIPELINE ---
+router.get('/checkout', isAuth, shopController.loadCheckout);
+// NEW: Route to securely place the order from the checkout form
+router.post('/order/place', isAuth, shopController.placeOrder);
 
 module.exports = router;
