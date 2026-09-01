@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html lang="en"><head>
+<html lang="en">
+<head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>SNEAKO - Shop Collection</title>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <style>
     body { font-family: 'Hanken Grotesk', sans-serif; background-color: #f6f4f0; color: #262626; }
     .header-bg { background-color: #4f3b26; }
@@ -46,11 +48,6 @@
     </div>
 
     <div class="flex items-center gap-6">
-        <!--
-            FIX: Search is now a real <form> with action="/shop" and method="GET".
-            The input has name="search" so the value is sent to the server.
-            Hidden inputs preserve whatever category/sort/price filter is already active.
-        -->
         <form action="/shop" method="GET" class="relative hidden lg:block w-64">
             <% if (currentFilters.category) { %><input type="hidden" name="category" value="<%= currentFilters.category %>"><% } %>
             <% if (currentFilters.price)    { %><input type="hidden" name="price"    value="<%= currentFilters.price %>"><% } %>
@@ -67,8 +64,8 @@
         </form>
 
         <div class="flex gap-4 items-center text-lg text-white/90">
-            <a class="hover:text-white" href="#"><i class="fa-regular fa-heart"></i></a>
-            <!-- FIX: cart icon was href="#" -->
+            <!-- FIXED: points to /wishlist -->
+            <a class="hover:text-white" href="/wishlist"><i class="fa-regular fa-heart"></i></a>
             <a class="hover:text-white" href="/cart"><i class="fa-solid fa-cart-shopping"></i></a>
             <a class="hover:text-white" href="/profile"><i class="fa-regular fa-user"></i></a>
         </div>
@@ -82,7 +79,6 @@
     <aside class="w-full md:w-64 flex-shrink-0">
         <form action="/shop" method="GET" class="space-y-8">
 
-            <!-- Preserve search and sort when applying sidebar filters -->
             <% if (currentFilters.search)   { %><input type="hidden" name="search"   value="<%= currentFilters.search %>"><% } %>
             <% if (currentFilters.sort)     { %><input type="hidden" name="sort"     value="<%= currentFilters.sort %>"><% } %>
             <% if (currentFilters.category) { %><input type="hidden" name="category" value="<%= currentFilters.category %>"><% } %>
@@ -156,7 +152,7 @@
             <% if (currentFilters.size.length > 0 || currentFilters.price || currentFilters.search) { %>
                 <a href="/shop<%= currentFilters.category ? '?category=' + currentFilters.category : '' %>"
                    class="block text-center text-sm text-gray-500 hover:text-primary mt-3 underline">
-                   Clear applied filters
+                    Clear applied filters
                 </a>
             <% } %>
         </form>
@@ -168,7 +164,6 @@
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
             <div>
                 <h1 class="text-3xl font-bold text-[#4a3f35] mb-1">Our Collection</h1>
-                <!-- FIX: echo active search term so user knows what they searched -->
                 <% if (currentFilters.search) { %>
                     <p class="text-gray-500 text-sm">Results for "<strong><%= currentFilters.search %></strong>" — <%= products.length %> product(s)</p>
                 <% } else { %>
@@ -176,10 +171,6 @@
                 <% } %>
             </div>
 
-            <!--
-                FIX: Sort By is now a real <form> with a <select>.
-                Changing the select auto-submits via onchange and preserves all active filters.
-            -->
             <form action="/shop" method="GET">
                 <% if (currentFilters.category) { %><input type="hidden" name="category" value="<%= currentFilters.category %>"><% } %>
                 <% if (currentFilters.search)   { %><input type="hidden" name="search"   value="<%= currentFilters.search %>"><% } %>
@@ -201,11 +192,15 @@
             <% if (products.length > 0) { %>
                 <% products.forEach(product => { %>
                 <div class="bg-white rounded-custom p-4 flex flex-col shadow-sm border border-gray-50 relative group">
-                    <button class="absolute top-4 right-4 text-gray-300 hover:text-red-500 transition-colors z-10">
+                    
+                    <!-- FIXED: Added onclick event handler -->
+                    <button 
+                        type="button" 
+                        onclick="toggleWishlist('<%= product._id %>', this)"
+                        class="absolute top-4 right-4 text-gray-300 hover:text-red-500 transition-colors z-10 p-1">
                         <i class="fa-regular fa-heart text-xl"></i>
                     </button>
 
-                    <!-- FIX: Out-of-stock badge -->
                     <% if (product.stock <= 0) { %>
                         <div class="absolute top-4 left-4 bg-red-600 text-white text-xs font-bold px-2 py-1 rounded z-10">
                             Out of Stock
@@ -221,7 +216,6 @@
                     <h3 class="font-bold text-lg mb-1"><%= product.name %></h3>
                     <p class="text-primary-light font-bold text-lg mb-4">₹<%= product.price %></p>
 
-                    <!-- FIX: disabled state when out of stock -->
                     <% if (product.stock <= 0) { %>
                         <span class="mt-auto w-full bg-gray-300 text-gray-500 py-2.5 rounded-custom text-sm font-medium text-center block cursor-not-allowed">
                             Out of Stock
@@ -243,7 +237,7 @@
             <% } %>
         </div>
 
-        <!-- Pagination (static placeholder kept as-is) -->
+        <!-- Pagination -->
         <div class="flex justify-center gap-3">
             <button class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center font-medium">1</button>
             <button class="w-10 h-10 rounded-full border border-gray-300 text-gray-600 hover:border-primary hover:text-primary transition-colors flex items-center justify-center font-medium">2</button>
@@ -252,7 +246,7 @@
 
 </main>
 
-<!-- ===== FOOTER (unchanged) ===== -->
+<!-- ===== FOOTER ===== -->
 <footer class="footer-bg text-white pt-16 pb-8 px-8 mt-auto">
     <div class="container mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 mb-12 border-b border-gray-700 pb-12">
         <div class="md:col-span-1">
@@ -276,4 +270,55 @@
         <p>© 2026 SNEAKO All rights reserved.</p>
     </div>
 </footer>
-</body></html>
+
+<!-- FIXED: Added JavaScript function to handle the POST request -->
+<script>
+async function toggleWishlist(productId, btnElement) {
+    try {
+        const response = await fetch('/wishlist/add', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ productId })
+        });
+
+        const result = await response.json();
+        const icon = btnElement.querySelector('i');
+
+        if (response.ok && result.success) {
+            if (icon) {
+                icon.classList.remove('fa-regular', 'text-gray-300');
+                icon.classList.add('fa-solid', 'text-red-500');
+            }
+
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: 'Added to wishlist!',
+                showConfirmButton: false,
+                timer: 1500
+            });
+        } else {
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'info',
+                title: result.message || 'Item is already in wishlist',
+                showConfirmButton: false,
+                timer: 1500
+            });
+        }
+    } catch (error) {
+        console.error('Error adding to wishlist:', error);
+        Swal.fire({
+            icon: 'error',
+            title: 'Please Log In',
+            text: 'You need to be logged in to save items to your wishlist.'
+        });
+    }
+}
+</script>
+</body>
+</html>

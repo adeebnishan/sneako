@@ -8,6 +8,7 @@ const path = require('path');
 const authController = require('../../controllers/user/authController');
 const isAuth = require('../../middleware/isAuth');
 const shopController = require('../../controllers/user/shopController');
+const wishlistController = require('../../controllers/user/wishlistController');
 
 const storage = multer.diskStorage({
     destination: function (req, file, cb) {
@@ -101,6 +102,12 @@ router.post('/product-review-submit', isAuth, shopController.addProductReview);
 router.get('/cart', isAuth, shopController.loadCart);
 router.post('/cart/update-quantity', isAuth, shopController.updateCartQuantity);
 router.post('/cart/remove', isAuth, shopController.removeFromCart);
+
+// --- WISHLIST INTERFACE ROUTES ---
+router.get('/wishlist', isAuth, wishlistController.getWishlist);
+router.post('/wishlist/add', isAuth, wishlistController.addToWishlist);
+router.post('/wishlist/remove', isAuth, wishlistController.removeItem);
+router.post('/wishlist/clear-all', isAuth, wishlistController.clearAll);
 
 // --- CHECKOUT PIPELINE ---
 router.get('/checkout', isAuth, shopController.loadCheckout);

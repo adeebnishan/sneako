@@ -11,10 +11,24 @@ const storage = multer.diskStorage({
     }
 });
 
+// File filter: Strictly accept images only (jpg, jpeg, png, webp)
+const fileFilter = (req, file, cb) => {
+    const allowedTypes = /jpeg|jpg|png|webp/;
+    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    const mimetype = file.mimetype.startsWith('image/');
+
+    if (extname && mimetype) {
+        cb(null, true);
+    } else {
+        cb(new Error('Only image files (JPG, JPEG, PNG, WEBP) are allowed!'), false);
+    }
+};
+
 // Setup upload parameters
 const upload = multer({
     storage: storage,
-    limits: { fileSize: 5 * 1024 * 1024 } // Strict 5MB size limit shield per image
+    fileFilter: fileFilter,
+    limits: { fileSize: 5 * 1024 * 1024 } // Strict 5MB size limit per image
 });
 
 module.exports = upload;

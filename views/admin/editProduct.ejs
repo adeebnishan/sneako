@@ -28,13 +28,7 @@
   body { background-color: #f5eedf; font-family: 'Hanken Grotesk', sans-serif; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  /* Size toggle button style */
-  .size-btn { transition: all 0.15s ease; }
-  .size-btn.selected {
-    background-color: #c19d70;
-    color: white;
-    border-color: #c19d70;
-  }
+  .variant-row:nth-child(even) { background-color: rgba(255, 255, 255, 0.35); }
 </style>
 </head>
 <body class="font-sans text-gray-800 antialiased h-screen flex flex-col">
@@ -68,22 +62,6 @@
       <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/30 rounded-lg transition-colors font-medium" href="/admin/users">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
         <span class="font-medium">Customers</span>
-      </a>
-      <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/30 rounded-lg transition-colors font-medium" href="/admin/analytics">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
-        <span class="font-medium">Analytics</span>
-      </a>
-      <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/30 rounded-lg transition-colors font-medium" href="/admin/coupons">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
-        <span class="font-medium">Coupons</span>
-      </a>
-      <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/30 rounded-lg transition-colors font-medium" href="/admin/banner">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
-        <span class="font-medium">Banner</span>
-      </a>
-      <a class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-white/30 rounded-lg transition-colors font-medium" href="/admin/offers">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
-        <span class="font-medium">Offers</span>
       </a>
     </nav>
     <div class="px-6 mt-8">
@@ -125,6 +103,15 @@
 
         <input type="hidden" name="removedImages" id="removedImagesInput" value="[]">
 
+        <!-- Hidden data storage element to prevent script linting errors -->
+        <div id="productDataBridge"
+             class="hidden"
+             data-variants="<%= JSON.stringify(locals.product && locals.product.variants ? locals.product.variants : []) %>"
+             data-sizes="<%= JSON.stringify(locals.product && locals.product.sizes ? locals.product.sizes : []) %>"
+             data-price="<%= (locals.product && locals.product.price) || 0 %>"
+             data-stock="<%= (locals.product && locals.product.stock) || 0 %>">
+        </div>
+
         <div>
           <label class="block text-sm font-semibold text-gray-800 mb-2" for="product-name">Product Name <span class="text-red-500">*</span></label>
           <input name="name" id="product-name" required
@@ -141,27 +128,14 @@
             class="w-full bg-[#f4f7f8] border-none rounded-xl px-4 py-3 text-gray-700 focus:ring-2 focus:ring-primary placeholder-gray-400 outline-none shadow-inner resize-none"><%= locals.product ? locals.product.description : '' %></textarea>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            <label class="block text-sm font-semibold text-gray-800 mb-2" for="product-price">Price (₹) <span class="text-red-500">*</span></label>
+            <label class="block text-sm font-semibold text-gray-800 mb-2" for="product-price">Base Price (₹) <span class="text-red-500">*</span></label>
             <input name="price" id="product-price" required type="number" min="0" step="0.01"
               value="<%= locals.product ? locals.product.price : '' %>"
               placeholder="0.00"
               class="w-full bg-[#f4f7f8] border-none rounded-xl px-4 py-3 text-gray-700 focus:ring-2 focus:ring-primary placeholder-gray-400 outline-none shadow-inner"/>
-          </div>
-
-          <div>
-            <label class="block text-sm font-semibold text-gray-800 mb-2" for="product-stock">Stock <span class="text-red-500">*</span></label>
-            <input name="stock" id="product-stock" required type="number" min="0"
-              value="<%= locals.product ? locals.product.stock : '' %>"
-              placeholder="0"
-              class="w-full bg-[#f4f7f8] border-none rounded-xl px-4 py-3 text-gray-700 focus:ring-2 focus:ring-primary placeholder-gray-400 outline-none shadow-inner"/>
-            <% if (locals.product && locals.product.stock === 0) { %>
-              <p class="text-xs text-red-600 mt-1 font-semibold">⚠ Currently out of stock — users cannot purchase this product.</p>
-            <% } else if (locals.product && locals.product.stock <= 5) { %>
-              <p class="text-xs text-amber-600 mt-1 font-semibold">⚠ Low stock warning.</p>
-            <% } %>
+            <p class="text-xs text-gray-600 mt-1">Fallback price. Individual variant prices override this per size.</p>
           </div>
 
           <div>
@@ -181,30 +155,39 @@
           </div>
         </div>
 
+        <!-- ── SIZE VARIANTS TABLE ── -->
         <div>
-          <label class="block text-sm font-semibold text-gray-800 mb-3">Available Sizes</label>
-          <div class="flex flex-wrap gap-3">
-            <% [6, 7, 8, 9, 10, 11, 12].forEach(size => { %>
-              <%
-                const isSelected = locals.product
-                  && locals.product.sizes
-                  && locals.product.sizes.map(Number).includes(size);
-              %>
-              <button
-                type="button"
-                data-size="<%= size %>"
-                onclick="toggleSize(this)"
-                class="size-btn w-16 h-10 rounded-lg border-2 border-gray-300 bg-white text-sm font-bold text-gray-700 hover:border-primary focus:outline-none <%= isSelected ? 'selected' : '' %>">
-                <%= size %>
-              </button>
-            <% }) %>
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <label class="block text-sm font-semibold text-gray-800">Size Variants <span class="text-red-500">*</span></label>
+              <p class="text-xs text-gray-600 mt-0.5">Configure individual price and stock for each size.</p>
+            </div>
+            <button type="button" onclick="addVariantRow()"
+              class="bg-[#c19d70] hover:bg-[#b08d62] text-white text-xs font-semibold py-2 px-3 rounded-lg transition-colors shadow-sm">
+              + Add Size
+            </button>
           </div>
-          <p class="text-xs text-gray-500 mt-2">Click to toggle a size on or off.</p>
-          <div id="sizeHiddenInputs"></div>
+
+          <div class="overflow-hidden rounded-xl border border-black/10 bg-white/70">
+            <table class="w-full text-sm">
+              <thead class="bg-[#c19d70]/20 text-gray-800">
+                <tr>
+                  <th class="text-left py-2.5 px-4 font-semibold">Size (UK)</th>
+                  <th class="text-left py-2.5 px-4 font-semibold">Price (₹)</th>
+                  <th class="text-left py-2.5 px-4 font-semibold">Stock (units)</th>
+                  <th class="py-2.5 px-4"></th>
+                </tr>
+              </thead>
+              <tbody id="variantTableBody">
+              </tbody>
+            </table>
+          </div>
+          <p id="variantError" class="text-red-600 text-xs mt-1.5 font-semibold hidden">Please configure at least one size variant.</p>
         </div>
 
+        <!-- ── PRODUCT IMAGES ── -->
         <div>
-          <label class="block text-sm font-semibold text-gray-800 mb-3">Product Images <span class="text-xs text-gray-400 font-normal">(at least 1 required)</span></label>
+          <label class="block text-sm font-semibold text-gray-800 mb-3">Product Images <span class="text-xs text-gray-500 font-normal">(minimum 3 required)</span></label>
 
           <div id="croppedThumbnailsArea" class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
             <% if (locals.product && locals.product.images && locals.product.images.length > 0) { %>
@@ -226,7 +209,7 @@
             <button type="button" class="bg-[#c19d70] hover:bg-[#b08d62] text-white/90 py-2 px-5 rounded-xl text-sm font-medium transition-colors shadow-sm">
               Upload Images
             </button>
-            <input type="file" id="hiddenFileInput" accept="image/*" multiple class="hidden">
+            <input type="file" id="hiddenFileInput" accept="image/jpeg,image/png,image/webp,image/jpg" multiple class="hidden">
           </div>
         </div>
 
@@ -263,31 +246,82 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
 
 <script>
-  // ── SIZE TOGGLE LOGIC ──────────────────────────────────────────────────
-  function toggleSize(btn) {
-    btn.classList.toggle('selected');
-    syncSizeHiddenInputs();
-  }
+  // ── SIZE VARIANTS LOGIC ────────────────────────────────────────────────
+  const AVAILABLE_SIZES = [6, 7, 8, 9, 10, 11, 12];
 
-  function syncSizeHiddenInputs() {
-    const container = document.getElementById('sizeHiddenInputs');
-    container.innerHTML = '';
-    document.querySelectorAll('.size-btn.selected').forEach(btn => {
-      const input = document.createElement('input');
-      input.type = 'hidden';
-      input.name = 'sizes';
-      input.value = btn.getAttribute('data-size');
-      container.appendChild(input);
+  function addVariantRow(size, price, stock) {
+    size = size !== undefined ? size : '';
+    price = price !== undefined ? price : '';
+    stock = stock !== undefined ? stock : '';
+
+    const tbody = document.getElementById('variantTableBody');
+    const row = document.createElement('tr');
+    row.className = 'variant-row border-t border-black/10';
+
+    let sizeOptions = '';
+    AVAILABLE_SIZES.forEach(function(s) {
+      const selected = String(s) === String(size) ? 'selected' : '';
+      sizeOptions += '<option value="' + s + '" ' + selected + '>Size ' + s + '</option>';
     });
+
+    row.innerHTML = 
+      '<td class="py-2.5 px-4">' +
+        '<select name="variantSizes" required class="w-full bg-[#f4f7f8] border-none rounded-lg py-2 px-3 text-sm text-gray-800 focus:ring-2 focus:ring-primary outline-none">' +
+          '<option value="" disabled ' + (!size ? 'selected' : '') + '>Select Size</option>' +
+          sizeOptions +
+        '</select>' +
+      '</td>' +
+      '<td class="py-2.5 px-4">' +
+        '<div class="flex items-center gap-1">' +
+          '<span class="text-gray-500 text-sm">₹</span>' +
+          '<input type="number" name="variantPrices" required min="0" step="0.01" value="' + price + '" placeholder="0.00" class="w-full bg-[#f4f7f8] border-none rounded-lg py-2 px-3 text-sm text-gray-800 focus:ring-2 focus:ring-primary outline-none"/>' +
+        '</div>' +
+      '</td>' +
+      '<td class="py-2.5 px-4">' +
+        '<input type="number" name="variantStocks" required min="0" value="' + stock + '" placeholder="0" class="w-full bg-[#f4f7f8] border-none rounded-lg py-2 px-3 text-sm text-gray-800 focus:ring-2 focus:ring-primary outline-none"/>' +
+      '</td>' +
+      '<td class="py-2.5 px-4 text-center">' +
+        '<button type="button" onclick="removeVariantRow(this)" class="text-red-500 hover:text-red-700 transition-colors font-bold text-lg leading-none">✕</button>' +
+      '</td>';
+
+    tbody.appendChild(row);
   }
 
-  syncSizeHiddenInputs();
+  function removeVariantRow(btn) {
+    btn.closest('tr').remove();
+  }
+
+  // Prepopulate variants through DOM bridge attributes (Zero linter errors)
+  const bridge = document.getElementById('productDataBridge');
+  let existingVariants = [];
+  let existingSizes = [];
+  const fallbackBasePrice = Number(bridge.getAttribute('data-price')) || 0;
+  const fallbackBaseStock = Number(bridge.getAttribute('data-stock')) || 0;
+
+  try {
+    existingVariants = JSON.parse(bridge.getAttribute('data-variants') || '[]');
+    existingSizes = JSON.parse(bridge.getAttribute('data-sizes') || '[]');
+  } catch(e) {
+    console.error(e);
+  }
+
+  if (existingVariants && existingVariants.length > 0) {
+    existingVariants.forEach(function(v) {
+      addVariantRow(v.size, v.price || fallbackBasePrice, v.stock);
+    });
+  } else if (existingSizes && existingSizes.length > 0) {
+    existingSizes.forEach(function(s) {
+      addVariantRow(s, fallbackBasePrice, Math.floor(fallbackBaseStock / existingSizes.length) || 0);
+    });
+  } else {
+    addVariantRow('', fallbackBasePrice, fallbackBaseStock);
+  }
 
   // ── DELETE PRODUCT (soft-delete via PATCH) ─────────────────────────────
   async function confirmDeleteProduct(productId, productName) {
     const result = await Swal.fire({
       title: 'Delete Product?',
-      text: `"${productName}" will be removed from the store.`,
+      text: '"' + productName + '" will be removed from the store.',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#ef4444',
@@ -298,7 +332,7 @@
 
     if (result.isConfirmed) {
       try {
-        const response = await fetch(`/admin/products/delete/${productId}`, {
+        const response = await fetch('/admin/products/delete/' + productId, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' }
         });
@@ -317,7 +351,6 @@
     }
   }
 
-
   // ── IMAGE CROPPER PIPELINE ─────────────────────────────────────────────
   const fileSelector  = document.getElementById('hiddenFileInput');
   const thumbArea     = document.getElementById('croppedThumbnailsArea');
@@ -333,9 +366,18 @@
   let cropperInstance     = null;
   let missingDatabaseImages = [];
 
-  fileSelector.addEventListener('change', (e) => {
+  fileSelector.addEventListener('change', function(e) {
     const filesChosen = Array.from(e.target.files);
     if (filesChosen.length === 0) return;
+
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+    const invalidFile = filesChosen.find(function(f) { return !validTypes.includes(f.type); });
+    if (invalidFile) {
+      Swal.fire({ icon: 'error', title: 'Invalid File', text: '"' + invalidFile.name + '" is not supported. Use JPG, PNG, or WEBP.', confirmButtonColor: '#c19d70' });
+      fileSelector.value = '';
+      return;
+    }
+
     executionQueue  = filesChosen;
     currentQueueIdx = 0;
     triggerCropperQueue();
@@ -343,10 +385,10 @@
 
   function triggerCropperQueue() {
     if (currentQueueIdx < executionQueue.length) {
-      const targetFile   = executionQueue[currentQueueIdx];
+      const targetFile = executionQueue[currentQueueIdx];
       const readerInstance = new FileReader();
       
-      readerInstance.onload = (event) => {
+      readerInstance.onload = function(event) {
         imageCanvas.src = event.target.result;
         cropModal.classList.remove('hidden');
         if (cropperInstance) cropperInstance.destroy();
@@ -365,11 +407,11 @@
     }
   }
 
-  applyBtn.addEventListener('click', () => {
+  applyBtn.addEventListener('click', function() {
     if (!cropperInstance) return;
     const renderedCanvas = cropperInstance.getCroppedCanvas({ width: 600, height: 600 });
-    renderedCanvas.toBlob((blobData) => {
-      const fileNameOriginal  = executionQueue[currentQueueIdx].name;
+    renderedCanvas.toBlob(function(blobData) {
+      const fileNameOriginal = executionQueue[currentQueueIdx].name;
       const updatedCroppedFile = new File([blobData], fileNameOriginal, { type: 'image/jpeg' });
       processedFilesArray.push(updatedCroppedFile);
       currentQueueIdx++;
@@ -377,7 +419,7 @@
     }, 'image/jpeg', 0.85);
   });
 
-  skipBtn.addEventListener('click', () => {
+  skipBtn.addEventListener('click', function() {
     currentQueueIdx++;
     triggerCropperQueue();
   });
@@ -389,9 +431,9 @@
   }
 
   function drawThumbnailsUI() {
-    thumbArea.querySelectorAll('.new-preview-card').forEach(el => el.remove());
+    thumbArea.querySelectorAll('.new-preview-card').forEach(function(el) { el.remove(); });
 
-    processedFilesArray.forEach((file, idx) => {
+    processedFilesArray.forEach(function(file, idx) {
       const cardWrapper = document.createElement('div');
       cardWrapper.className = 'relative border border-black/10 rounded-xl p-1 bg-white shadow-sm new-preview-card';
 
@@ -403,7 +445,7 @@
       actionDelete.type  = 'button';
       actionDelete.innerHTML = '✕';
       actionDelete.className = 'absolute -top-1.5 -right-1.5 bg-red-500 hover:bg-red-600 text-white w-5 h-5 rounded-full text-xs flex items-center justify-center font-bold shadow-sm';
-      actionDelete.onclick = () => {
+      actionDelete.onclick = function() {
         processedFilesArray.splice(idx, 1);
         drawThumbnailsUI();
       };
@@ -414,51 +456,44 @@
     });
   }
 
-  // ── FORM SUBMIT — intercept, validate, build FormData, AJAX POST ────────
+  // ── FORM SUBMIT ────────────────────────────────────────────────────────
   editForm.addEventListener('submit', function(e) {
     e.preventDefault();
 
-    // Validation 1: must have at least one image
+    const variantRows = document.querySelectorAll('#variantTableBody tr');
+    if (variantRows.length === 0) {
+      document.getElementById('variantError').classList.remove('hidden');
+      Swal.fire({ icon: 'warning', title: 'No Variants', text: 'Please add at least one size variant.', confirmButtonColor: '#c19d70' });
+      return;
+    }
+    document.getElementById('variantError').classList.add('hidden');
+
     const remainingDbCards = thumbArea.querySelectorAll('.database-image-card');
-    if (remainingDbCards.length === 0 && processedFilesArray.length === 0) {
-      Swal.fire({ icon: 'warning', title: 'No Images', text: 'A product must have at least one image.', confirmButtonColor: '#c19d70' });
-      return;
-    }
-
-    // Validation 2: must have at least one size selected
-    const selectedSizes = document.querySelectorAll('.size-btn.selected');
-    if (selectedSizes.length === 0) {
-      Swal.fire({ icon: 'warning', title: 'No Sizes Selected', text: 'Please select at least one available size.', confirmButtonColor: '#c19d70' });
-      return;
-    }
-
-    // Validation 3: stock cannot be negative (browser type=number handles this but double-check)
-    const stockVal = parseInt(document.getElementById('product-stock').value);
-    if (isNaN(stockVal) || stockVal < 0) {
-      Swal.fire({ icon: 'warning', title: 'Invalid Stock', text: 'Stock must be 0 or a positive number.', confirmButtonColor: '#c19d70' });
+    const totalImagesCount = remainingDbCards.length + processedFilesArray.length;
+    if (totalImagesCount < 3) {
+      Swal.fire({ icon: 'warning', title: 'Minimum 3 Images Required', text: 'A product must have at least 3 images. You currently have ' + totalImagesCount + '.', confirmButtonColor: '#c19d70' });
       return;
     }
 
     const standardFormPayload = new FormData(this);
 
-    // Inject newly cropped images into the payload
-    processedFilesArray.forEach(fileItem => {
+    processedFilesArray.forEach(function(fileItem) {
       standardFormPayload.append('images', fileItem);
     });
 
     fetch(this.action, { method: 'POST', body: standardFormPayload })
-      .then(res => {
+      .then(function(res) {
         if (res.redirected) {
           window.location.href = res.url;
         } else {
-          return res.text().then(htmlContent => {
+          return res.text().then(function(htmlContent) {
             document.open();
             document.write(htmlContent);
             document.close();
           });
         }
       })
-      .catch(err => console.error('Edit product submission error:', err));
+      .catch(function(err) { console.error('Edit product submission error:', err); });
   });
 </script>
 

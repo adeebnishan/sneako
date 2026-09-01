@@ -15,33 +15,21 @@
     .bg-dark-btn { background-color: #262626; color: white; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    /* FIX #7: Proper zoom — overflow hidden on container, scale on image only */
-    #imageZoomContainer {
-        overflow: hidden;
-        cursor: crosshair;
-    }
+    #imageZoomContainer { overflow: hidden; cursor: crosshair; }
     #mainProductImage {
         transition: transform 0.08s ease-out;
         transform-origin: center center;
         will-change: transform;
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
+        width: 100%; height: 100%; object-fit: contain;
     }
 </style>
 <script>
     tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            surface: '#f6f4f0', 'surface-container': '#ffffff',
-            primary: '#262626', 'primary-light': '#8a6a4b', 'footer-dark': '#262626'
-          },
-          fontFamily: { sans: ['Hanken Grotesk', 'sans-serif'] },
-          borderRadius: { 'custom': '8px' }
-        }
-      }
+      theme: { extend: {
+        colors: { surface: '#f6f4f0', 'surface-container': '#ffffff', primary: '#262626', 'primary-light': '#8a6a4b', 'footer-dark': '#262626' },
+        fontFamily: { sans: ['Hanken Grotesk', 'sans-serif'] },
+        borderRadius: { 'custom': '8px' }
+      }}
     }
 </script>
 </head>
@@ -53,21 +41,20 @@
         <a class="text-2xl font-bold tracking-wider" href="/">SNEAKO</a>
         <nav class="hidden md:flex gap-6 text-sm font-medium text-white/80">
             <a class="hover:text-white transition-colors" href="/shop">All</a>
-            <% categories.forEach(cat => { %>
-                <a class="hover:text-white transition-colors" href="/shop?category=<%= cat._id %>"><%= cat.name %></a>
-            <% }) %>
+            <% if (typeof categories !== 'undefined') { %>
+              <% categories.forEach(cat => { %>
+                  <a class="hover:text-white transition-colors" href="/shop?category=<%= cat._id %>"><%= cat.name %></a>
+              <% }) %>
+            <% } %>
         </nav>
     </div>
-
     <div class="flex items-center gap-6">
         <form action="/shop" method="GET" class="relative hidden lg:block w-64">
             <input name="search" class="w-full rounded-full py-2 px-4 pr-10 text-primary focus:outline-none focus:ring-2 focus:ring-primary-light border-none text-sm" placeholder="Search sneakers..." type="text"/>
-            <button type="submit" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary">
-                <i class="fa-solid fa-magnifying-glass"></i>
-            </button>
+            <button type="submit" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary"><i class="fa-solid fa-magnifying-glass"></i></button>
         </form>
         <div class="flex gap-4 items-center text-lg text-white/90">
-            <a class="hover:text-white" href="#"><i class="fa-regular fa-heart"></i></a>
+            <a class="hover:text-white" href="/wishlist"><i class="fa-regular fa-heart"></i></a>
             <a class="hover:text-white" href="/cart"><i class="fa-solid fa-cart-shopping"></i></a>
             <a class="hover:text-white" href="/profile"><i class="fa-regular fa-user"></i></a>
         </div>
@@ -76,20 +63,15 @@
 
 <main class="flex-grow">
 
-<!-- ===== PRODUCT SECTION ===== -->
 <section class="py-12 px-4 md:px-8">
   <div class="container mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
 
     <!-- LEFT: Image gallery -->
     <div class="space-y-6">
-      <!-- FIX #7: Zoom container -->
       <div id="imageZoomContainer" class="bg-white rounded-lg shadow-sm border border-gray-100 aspect-[4/3] flex items-center justify-center p-8 relative">
-        <img alt="<%= product.name %>"
-             id="mainProductImage"
+        <img alt="<%= product.name %>" id="mainProductImage"
              src="<%= product.images && product.images.length > 0 ? '/uploads/products/' + product.images[0] : 'https://via.placeholder.com/600x450?text=No+Image' %>"/>
       </div>
-
-      <!-- Thumbnails -->
       <div class="grid grid-cols-4 gap-4">
         <% if (product.images && product.images.length > 0) { %>
           <% product.images.slice(0, 4).forEach((img, index) => { %>
@@ -102,14 +84,17 @@
       </div>
     </div>
 
-    <!-- RIGHT: Product info & add to cart -->
+    <!-- RIGHT: Product info -->
     <div class="space-y-8 py-4">
       <div>
         <h1 class="text-4xl font-bold mb-4 text-primary"><%= product.name %></h1>
         <p class="text-gray-600 leading-relaxed"><%= product.description %></p>
       </div>
 
-      <div class="text-3xl font-bold text-primary-light">₹<%= product.price %></div>
+      <!-- Live Dynamic Price Display per selected variant size -->
+      <div id="priceDisplay" class="text-3xl font-bold text-primary-light">
+        ₹<span id="priceValue"><%= product.price %></span>
+      </div>
 
       <div class="flex items-center space-x-2">
         <div class="text-yellow-500 text-sm flex space-x-1">
@@ -119,33 +104,54 @@
         <span class="text-sm text-gray-500">(<%= product.reviews ? product.reviews.length : 0 %> reviews)</span>
       </div>
 
-      <!-- FIX #5: Out-of-stock guard on product detail page -->
-      <% if (product.stock <= 0) { %>
+      <!-- STATE 1: BLOCKED -->
+      <% if (product.isListed === false) { %>
+        <div class="bg-red-50 border-l-4 border-red-500 p-5 rounded-r-xl shadow-sm space-y-2">
+          <div class="flex items-center gap-3">
+            <i class="fa-solid fa-circle-exclamation text-red-600 text-xl"></i>
+            <h3 class="text-base font-bold text-red-800 uppercase tracking-wide">Product Currently Unavailable</h3>
+          </div>
+          <p class="text-sm text-red-700">This item has been temporarily deactivated by the store administrator.</p>
+        </div>
+        <button type="button" disabled class="w-full bg-gray-200 text-gray-400 py-4 rounded-custom font-semibold cursor-not-allowed text-sm uppercase tracking-wider">Unavailable for Purchase</button>
+        <a href="/shop" class="w-full bg-dark-btn text-white py-3.5 rounded-custom font-medium text-center block text-sm hover:bg-gray-800 transition">Browse Available Sneakers</a>
+
+      <!-- STATE 2: OUT OF STOCK -->
+      <% } else if (product.stock <= 0) { %>
         <div class="bg-red-50 border border-red-200 rounded-lg p-6 text-center space-y-2">
           <div class="text-red-500 text-3xl"><i class="fas fa-ban"></i></div>
           <p class="font-bold text-red-700 text-lg">Out of Stock</p>
           <p class="text-sm text-red-500">This product is currently unavailable. Check back soon.</p>
         </div>
-        <a href="/shop" class="w-full bg-gray-200 text-gray-600 py-4 rounded-md font-medium text-center block">
-          Browse Other Sneakers
-        </a>
-      <% } else { %>
+        <a href="/shop" class="w-full bg-gray-200 text-gray-600 py-4 rounded-md font-medium text-center block">Browse Other Sneakers</a>
 
-        <!-- ADD TO CART FORM -->
+      <!-- STATE 3: IN STOCK -->
+      <% } else { %>
         <form action="/cart/add" method="POST" class="space-y-6">
           <input type="hidden" name="productId" value="<%= product._id %>">
           <input type="hidden" id="selectedSizeInput" name="size" value="<%= product.sizes && product.sizes.length > 0 ? product.sizes[0] : '' %>">
           <input type="hidden" id="selectedQuantityInput" name="quantity" value="1">
 
-          <!-- Size selection -->
+          <!-- Size selection buttons with pure data attributes -->
           <div class="space-y-3">
             <div class="font-medium text-sm">Select Size</div>
             <div class="flex flex-wrap gap-3">
               <% if (product.sizes && product.sizes.length > 0) { %>
                 <% product.sizes.forEach((size, idx) => { %>
-                  <button type="button" onclick="selectSize('<%= size %>', this)"
-                          class="size-btn w-12 h-12 rounded-custom border border-gray-300 flex items-center justify-center hover:border-primary transition-colors <%= idx === 0 ? 'bg-primary text-white border-primary' : 'bg-white text-gray-700' %>">
-                    <%= size %>
+                  <%
+                    const variant = product.variants && product.variants.find(v => Number(v.size) === Number(size));
+                    const variantPrice = variant ? variant.price : product.price;
+                    const variantStock = variant ? variant.stock : product.stock;
+                  %>
+                  <button type="button"
+                          onclick="handleSizeClick(this)"
+                          data-size="<%= size %>"
+                          data-price="<%= variantPrice %>"
+                          data-stock="<%= variantStock %>"
+                          class="size-btn relative w-14 h-14 rounded-custom border flex flex-col items-center justify-center transition-colors
+                            <%= idx === 0 ? 'bg-primary text-white border-primary' : 'bg-white text-gray-700 border-gray-300' %>">
+                    <span class="text-sm font-bold"><%= size %></span>
+                    <span class="text-xs opacity-75">₹<%= variantPrice %></span>
                   </button>
                 <% }) %>
               <% } else { %>
@@ -154,25 +160,24 @@
             </div>
           </div>
 
-          <!-- Quantity — FIX #3: capped at min(stock, 5) -->
+          <!-- Dynamic Quantity Selector -->
           <div class="space-y-3">
             <div class="font-medium text-sm">Quantity
-              <span class="text-xs text-gray-500 font-normal ml-2">(max <%= Math.min(product.stock, 5) %> per order)</span>
+              <span id="maxQtyLabel" class="text-xs text-gray-500 font-normal ml-2">
+                (max <%= Math.min(product.variants && product.variants.length > 0 ? product.variants[0].stock : product.stock, 5) %> per order)
+              </span>
             </div>
             <div class="flex items-center space-x-4">
-              <button type="button" onclick="updateQty(-1)"
-                      class="w-10 h-10 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50">
+              <button type="button" onclick="updateQty(-1)" class="w-10 h-10 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50">
                 <i class="fas fa-minus text-xs"></i>
               </button>
               <span id="qtyDisplay" class="font-medium w-4 text-center">1</span>
-              <button type="button" onclick="updateQty(1)"
-                      class="w-10 h-10 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50">
+              <button type="button" onclick="updateQty(1)" class="w-10 h-10 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50">
                 <i class="fas fa-plus text-xs"></i>
               </button>
             </div>
           </div>
 
-          <!-- Stock level indicator -->
           <% if (product.stock <= 5) { %>
             <p class="text-amber-600 text-sm font-semibold">
               <i class="fas fa-exclamation-triangle mr-1"></i> Only <%= product.stock %> left in stock — order soon!
@@ -185,7 +190,6 @@
             </button>
           </div>
         </form>
-
       <% } %>
 
       <div class="flex items-center space-x-2 text-sm text-gray-500 pt-2">
@@ -198,13 +202,11 @@
 
 <hr class="border-t border-gray-200 container mx-auto"/>
 
-<!-- Product Details Section -->
+<!-- Product Details -->
 <section class="py-16 px-4 md:px-8 container mx-auto">
   <h2 class="text-3xl font-bold mb-6 text-primary">Product Details</h2>
   <p class="text-gray-600 mb-12 max-w-2xl leading-relaxed">
-    Crafted from premium full-grain leather, these shoes are designed for durability,
-    comfort, and everyday style. Built with precision, they offer a refined look suitable for
-    both formal and casual wear.
+    Crafted from premium full-grain leather, these shoes are designed for durability, comfort, and everyday style.
   </p>
   <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
     <div class="space-y-8">
@@ -227,7 +229,7 @@
   </div>
 </section>
 
-<!-- Reviews Section -->
+<!-- Reviews -->
 <section class="bg-white border-t border-gray-100 py-16 px-4 md:px-8">
   <div class="max-w-5xl mx-auto">
     <h2 class="font-bold text-2xl mb-8 text-primary">Customer Reviews</h2>
@@ -238,9 +240,7 @@
             <div class="flex justify-between items-start mb-2">
               <span class="font-medium"><%= review.userName %></span>
               <div class="text-sm flex space-x-1 text-yellow-500">
-                <% for(let i = 1; i <= 5; i++) { %>
-                  <i class="<%= i <= review.rating ? 'fas' : 'far' %> fa-star"></i>
-                <% } %>
+                <% for(let i = 1; i <= 5; i++) { %><i class="<%= i <= review.rating ? 'fas' : 'far' %> fa-star"></i><% } %>
               </div>
             </div>
             <p class="text-gray-600 text-sm leading-relaxed"><%= review.comment %></p>
@@ -250,10 +250,8 @@
         <p class="text-sm text-gray-500 italic py-4">No reviews yet. Be the first to share your thoughts!</p>
       <% } %>
     </div>
-    <% if (product.stock > 0) { %>
-      <button onclick="toggleReviewModal(true)" class="bg-dark-btn text-white py-3 px-8 rounded-custom font-medium hover:bg-gray-800 transition-colors text-sm shadow-sm">
-        Write a Review
-      </button>
+    <% if (product.stock > 0 && product.isListed !== false) { %>
+      <button onclick="toggleReviewModal(true)" class="bg-dark-btn text-white py-3 px-8 rounded-custom font-medium hover:bg-gray-800 transition-colors text-sm shadow-sm">Write a Review</button>
     <% } %>
   </div>
 </section>
@@ -262,7 +260,7 @@
 <section class="py-16 px-4 md:px-8 container mx-auto">
   <h2 class="text-3xl font-bold mb-10 text-primary uppercase">You May Also Like</h2>
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-    <% if(relatedProducts && relatedProducts.length > 0) { %>
+    <% if(typeof relatedProducts !== 'undefined' && relatedProducts && relatedProducts.length > 0) { %>
       <% relatedProducts.slice(0, 4).forEach(rel => { %>
         <div class="bg-white rounded-custom p-4 flex flex-col shadow-sm border border-gray-50 relative group h-full">
           <div class="aspect-square bg-[#f8f9fa] rounded-md mb-4 flex items-center justify-center overflow-hidden p-4">
@@ -271,7 +269,7 @@
           </div>
           <div class="mt-auto pt-4 text-center">
             <h3 class="font-bold text-sm mb-1"><%= rel.name %></h3>
-            <p class="text-primary-light font-bold text-sm mb-4">₹<%= rel.price %></p>
+            <p class="text-primary-light font-bold text-sm mb-4">From ₹<%= rel.price %></p>
             <% if (rel.stock > 0) { %>
               <a href="/product/<%= rel._id %>" class="w-full bg-dark-btn text-white py-2 rounded-custom text-sm font-medium hover:bg-gray-800 transition-colors block">View Details</a>
             <% } else { %>
@@ -291,16 +289,14 @@
 <!-- Review Modal -->
 <div id="reviewModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
   <div class="bg-white rounded-lg max-w-md w-full p-6 shadow-2xl relative border border-gray-200">
-    <button type="button" onclick="toggleReviewModal(false)" class="absolute top-4 right-4 text-gray-400 hover:text-primary transition-colors">
-      <i class="fas fa-times text-lg"></i>
-    </button>
+    <button type="button" onclick="toggleReviewModal(false)" class="absolute top-4 right-4 text-gray-400 hover:text-primary transition-colors"><i class="fas fa-times text-lg"></i></button>
     <h3 class="text-2xl font-bold mb-2 text-primary">Write a Review</h3>
     <form action="/product-review-submit" method="POST" class="space-y-4">
       <input type="hidden" name="productId" value="<%= product._id %>">
       <div>
         <label class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">Rating</label>
         <select name="rating" class="w-full border border-gray-300 rounded-md p-2.5 text-sm focus:ring-primary focus:border-primary outline-none">
-          <option value="5">⭐⭐⭐⭐ge (5/5 Exceptional)</option>
+          <option value="5">⭐⭐⭐⭐⭐ (5/5 Exceptional)</option>
           <option value="4">⭐⭐⭐⭐ (4/5 Recommend)</option>
           <option value="3">⭐⭐⭐ (3/5 Average)</option>
           <option value="2">⭐⭐ (2/5 Below Par)</option>
@@ -309,46 +305,29 @@
       </div>
       <div>
         <label class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">Comment</label>
-        <textarea name="comment" required rows="4"
-                  class="w-full border border-gray-300 rounded-md p-2.5 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
-                  placeholder="Share your experience with fit, comfort, and quality..."></textarea>
+        <textarea name="comment" required rows="4" class="w-full border border-gray-300 rounded-md p-2.5 text-sm focus:ring-primary focus:border-primary outline-none resize-none" placeholder="Share your experience..."></textarea>
       </div>
-      <button type="submit" class="w-full bg-dark-btn text-white py-3 rounded-custom font-medium hover:bg-gray-800 transition-colors text-sm shadow-md">
-        Submit Review
-      </button>
+      <button type="submit" class="w-full bg-dark-btn text-white py-3 rounded-custom font-medium hover:bg-gray-800 transition-colors text-sm shadow-md">Submit Review</button>
     </form>
   </div>
 </div>
 
-<!-- ===== FOOTER ===== -->
 <footer class="footer-bg text-white pt-16 pb-8 px-8 mt-auto">
     <div class="container mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 mb-12 border-b border-gray-700 pb-12">
-        <div class="md:col-span-1">
-            <h2 class="text-3xl font-serif tracking-widest mb-2">SNEAKO</h2>
-            <p class="text-gray-400 italic font-serif">Walk with confidence</p>
-        </div>
-        <div>
-            <h3 class="text-lg font-medium mb-6 tracking-wide">About</h3>
-            <ul class="space-y-4 text-gray-400 text-sm"><li><a class="hover:text-white transition-colors" href="#">Our story</a></li></ul>
-        </div>
-        <div>
-            <h3 class="text-lg font-medium mb-6 tracking-wide">Shop</h3>
-            <ul class="space-y-4 text-gray-400 text-sm"><li><a class="hover:text-white transition-colors" href="/shop">All collection</a></li></ul>
-        </div>
-        <div>
-            <h3 class="text-lg font-medium mb-6 tracking-wide">Contact</h3>
-            <ul class="space-y-4 text-gray-400 text-sm"><li><a class="hover:text-white transition-colors" href="#">Get in touch</a></li></ul>
-        </div>
+        <div class="md:col-span-1"><h2 class="text-3xl font-serif tracking-widest mb-2">SNEAKO</h2><p class="text-gray-400 italic font-serif">Walk with confidence</p></div>
+        <div><h3 class="text-lg font-medium mb-6">About</h3><ul class="space-y-4 text-gray-400 text-sm"><li><a class="hover:text-white" href="#">Our story</a></li></ul></div>
+        <div><h3 class="text-lg font-medium mb-6">Shop</h3><ul class="space-y-4 text-gray-400 text-sm"><li><a class="hover:text-white" href="/shop">All collection</a></li></ul></div>
+        <div><h3 class="text-lg font-medium mb-6">Contact</h3><ul class="space-y-4 text-gray-400 text-sm"><li><a class="hover:text-white" href="#">Get in touch</a></li></ul></div>
     </div>
-    <div class="container mx-auto text-center text-gray-500 text-sm">
-        <p>© 2026 SNEAKO All rights reserved.</p>
-    </div>
+    <div class="container mx-auto text-center text-gray-500 text-sm"><p>© 2026 SNEAKO All rights reserved.</p></div>
 </footer>
+
 <script>
-  // ── Thumbnail swap ──
   function changeMainImage(imgSrc, btnElement) {
-    document.getElementById('mainProductImage').src = imgSrc;
-    document.querySelectorAll('.thumbnail-btn').forEach(btn => {
+    var mainImg = document.getElementById('mainProductImage');
+    if (mainImg) mainImg.src = imgSrc;
+    var btns = document.querySelectorAll('.thumbnail-btn');
+    btns.forEach(function(btn) {
       btn.classList.remove('border-2', 'border-primary');
       btn.classList.add('border', 'border-gray-200', 'hover:border-primary');
     });
@@ -356,53 +335,68 @@
     btnElement.classList.add('border-2', 'border-primary');
   }
 
-  // ── Size selection ──
-  function selectSize(size, btnElement) {
-    document.getElementById('selectedSizeInput').value = size;
-    document.querySelectorAll('.size-btn').forEach(btn => {
-        btn.classList.remove('bg-primary', 'text-white', 'border-primary');
-        btn.classList.add('bg-white', 'text-gray-700');
+  var currentMaxQty = 5;
+  var currentQty = 1;
+
+  function handleSizeClick(btnElement) {
+    var size = btnElement.getAttribute('data-size');
+    var price = Number(btnElement.getAttribute('data-price')) || 0;
+    var stock = Number(btnElement.getAttribute('data-stock')) || 0;
+
+    var sizeInput = document.getElementById('selectedSizeInput');
+    if (sizeInput) sizeInput.value = size;
+
+    var priceVal = document.getElementById('priceValue');
+    if (priceVal) priceVal.textContent = price.toLocaleString('en-IN');
+
+    currentMaxQty = Math.min(stock, 5) || 1;
+    var maxQtyLabel = document.getElementById('maxQtyLabel');
+    if (maxQtyLabel) maxQtyLabel.textContent = '(max ' + currentMaxQty + ' per order)';
+
+    currentQty = 1;
+    var qtyDisplay = document.getElementById('qtyDisplay');
+    if (qtyDisplay) qtyDisplay.textContent = '1';
+
+    var qtyInput = document.getElementById('selectedQuantityInput');
+    if (qtyInput) qtyInput.value = '1';
+
+    document.querySelectorAll('.size-btn').forEach(function(btn) {
+      btn.classList.remove('bg-primary', 'text-white', 'border-primary');
+      btn.classList.add('bg-white', 'text-gray-700', 'border-gray-300');
     });
-    btnElement.classList.remove('bg-white', 'text-gray-700');
+    btnElement.classList.remove('bg-white', 'text-gray-700', 'border-gray-300');
     btnElement.classList.add('bg-primary', 'text-white', 'border-primary');
   }
 
-  // Bounded quantity control using string injection to keep the IDE linter quiet
-  const stockValue = parseInt("<%= product.stock || 0 %>", 10);
-  const MAX_QTY  = stockValue ? Math.min(stockValue, 5) : 1;
-  let currentQty = 1;
-
   function updateQty(amount) {
-    const newQty = currentQty + amount;
-    if (newQty < 1)       return; 
-    if (newQty > MAX_QTY) return; 
+    var newQty = currentQty + amount;
+    if (newQty < 1 || newQty > currentMaxQty) return;
     currentQty = newQty;
-    document.getElementById('qtyDisplay').textContent = currentQty;
-    document.getElementById('selectedQuantityInput').value = currentQty;
+    var qtyDisplay = document.getElementById('qtyDisplay');
+    if (qtyDisplay) qtyDisplay.textContent = String(currentQty);
+    var qtyInput = document.getElementById('selectedQuantityInput');
+    if (qtyInput) qtyInput.value = String(currentQty);
   }
 
-  // Smooth image zoom container tracking
-  const zoomContainer = document.getElementById('imageZoomContainer');
-  const zoomImage     = document.getElementById('mainProductImage');
-
+  var zoomContainer = document.getElementById('imageZoomContainer');
+  var zoomImage = document.getElementById('mainProductImage');
   if (zoomContainer && zoomImage) {
     zoomContainer.addEventListener('mousemove', function(e) {
-      const rect = zoomContainer.getBoundingClientRect();
-      const xPct = ((e.clientX - rect.left) / rect.width)  * 100;
-      const yPct = ((e.clientY - rect.top)  / rect.height) * 100;
-      zoomImage.style.transformOrigin = `${xPct}% ${yPct}%`;
-      zoomImage.style.transform       = 'scale(2.2)';
+      var rect = zoomContainer.getBoundingClientRect();
+      var xPct = ((e.clientX - rect.left) / rect.width) * 100;
+      var yPct = ((e.clientY - rect.top) / rect.height) * 100;
+      zoomImage.style.transformOrigin = xPct + '% ' + yPct + '%';
+      zoomImage.style.transform = 'scale(2.2)';
     });
-
     zoomContainer.addEventListener('mouseleave', function() {
       zoomImage.style.transformOrigin = 'center center';
-      zoomImage.style.transform       = 'scale(1)';
+      zoomImage.style.transform = 'scale(1)';
     });
   }
 
-  // Review modal toggle
   function toggleReviewModal(show) {
-    document.getElementById('reviewModal').classList.toggle('hidden', !show);
+    var modal = document.getElementById('reviewModal');
+    if (modal) modal.classList.toggle('hidden', !show);
   }
 </script>
 </body>

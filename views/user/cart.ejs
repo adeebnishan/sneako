@@ -6,6 +6,7 @@
 <title>SNEAKO - Shopping Cart</title>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     tailwind.config = {
       theme: {
@@ -26,11 +27,11 @@
   </script>
 <style data-purpose="custom-utilities">
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-    
+
     body {
       font-family: 'Inter', sans-serif;
     }
-    
+
     .shadow-card {
       box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
     }
@@ -64,22 +65,28 @@
 </button>
 </div>
 <div class="flex items-center space-x-4">
-<a class="text-gray-300 hover:text-brand-gold transition text-xl" href="#"><i class="far fa-heart"></i></a>
+<a class="text-gray-300 hover:text-brand-gold transition text-xl" href="/wishlist"><i class="far fa-heart"></i></a>
 <a class="text-brand-gold transition text-xl" href="/cart"><i class="fas fa-shopping-cart"></i></a>
 <a class="text-gray-300 hover:text-brand-gold transition text-xl" href="/profile"><i class="far fa-user"></i></a>
 </div>
 </div>
 </div>
 </header>
-<main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10">
+<main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10" id="cartContainer">
 <h1 class="text-3xl font-semibold text-gray-800 mb-8">Shopping Cart</h1>
 
 <% if (cart && cart.items && cart.items.length > 0) { %>
-<div class="flex flex-col lg:flex-row gap-8">
-    
+<div class="flex flex-col lg:flex-row gap-8" id="cartContentWrapper">
+
     <div class="lg:w-2/3 space-y-6">
         <% cart.items.forEach(item => { %>
-            <div class="bg-white rounded-xl p-6 shadow-card flex flex-col sm:flex-row gap-6 relative">
+            <% if (item.productId) { %>
+            <%
+                const matchingVariant = item.productId.variants && item.productId.variants.find(v => Number(v.size) === Number(item.size));
+                const itemUnitPrice = matchingVariant ? (Number(matchingVariant.price) || Number(item.productId.price)) : Number(item.productId.price);
+                const itemTotal = itemUnitPrice * item.quantity;
+            %>
+            <div class="bg-white rounded-xl p-6 shadow-card flex flex-col sm:flex-row gap-6 relative" id="item-row-<%= item._id %>">
                 <div class="w-32 h-32 bg-gray-100 rounded-lg flex-shrink-0 flex items-center justify-center overflow-hidden">
                     <img alt="<%= item.productId.name %>" class="object-cover w-full h-full mix-blend-multiply" src="<%= item.productId.images && item.productId.images.length > 0 ? '/uploads/products/' + item.productId.images[0] : 'https://via.placeholder.com/150' %>"/>
                 </div>
@@ -96,56 +103,56 @@
                             <div>
                                 <label class="block text-gray-500 mb-1">Quantity</label>
                                 <div class="flex items-center gap-3">
-                                    <form action="/cart/update-quantity" method="POST" class="inline">
-                                        <input type="hidden" name="itemId" value="<%= item._id %>">
-                                        <input type="hidden" name="action" value="decrease">
-                                        <button type="submit" class="text-gray-400 hover:text-gray-600"><i class="fas fa-minus"></i></button>
-                                    </form>
-                                    
-                                    <span class="font-medium text-gray-700 w-4 text-center"><%= item.quantity %></span>
-                                    
-                                    <form action="/cart/update-quantity" method="POST" class="inline">
-                                        <input type="hidden" name="itemId" value="<%= item._id %>">
-                                        <input type="hidden" name="action" value="increase">
-                                        <button type="submit" class="text-gray-400 hover:text-gray-600"><i class="fas fa-plus"></i></button>
-                                    </form>
+                                    <button type="button" onclick="updateQty('<%= item._id %>', 'decrease')" class="text-gray-400 hover:text-gray-600 focus:outline-none p-1">
+                                        <i class="fas fa-minus"></i>
+                                    </button>
+
+                                    <span id="qty-<%= item._id %>" class="font-medium text-gray-700 w-6 text-center select-none"><%= item.quantity %></span>
+
+                                    <button type="button" onclick="updateQty('<%= item._id %>', 'increase')" class="text-gray-400 hover:text-gray-600 focus:outline-none p-1">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
                                 </div>
                             </div>
                         </div>
                     </div>
                     <div class="flex items-end justify-between mt-6">
-                        <span class="text-2xl font-bold text-brand-gold">₹<%= item.productId.price %></span>
-                        
-                        <form action="/cart/remove" method="POST" class="inline">
-                            <input type="hidden" name="itemId" value="<%= item._id %>">
-                            <button type="submit" class="text-sm text-gray-500 hover:text-red-500 flex items-center gap-2 transition">
-                                <i class="far fa-trash-alt"></i> Remove
-                            </button>
-                        </form>
+                        <span class="text-2xl font-bold text-brand-gold" id="item-total-<%= item._id %>">₹<%= itemTotal %></span>
+
+                        <button type="button" onclick="removeItem('<%= item._id %>')" class="text-sm text-gray-500 hover:text-red-500 flex items-center gap-2 transition focus:outline-none">
+                            <i class="far fa-trash-alt"></i> Remove
+                        </button>
                     </div>
                 </div>
             </div>
+            <% } %>
         <% }) %>
     </div>
     <div class="lg:w-1/3">
         <div class="bg-white rounded-xl p-8 shadow-card sticky top-24">
             <h2 class="text-xl font-medium text-gray-800 mb-6">Order Summary</h2>
-            
+
             <% 
                let subtotal = 0;
-               cart.items.forEach(item => { subtotal += item.productId.price * item.quantity; });
-               let shippingCost = subtotal > 5000 ? 0 : 150; 
+               cart.items.forEach(item => { 
+                 if (item.productId) {
+                   const matchingVariant = item.productId.variants && item.productId.variants.find(v => Number(v.size) === Number(item.size));
+                   const itemUnitPrice = matchingVariant ? (Number(matchingVariant.price) || Number(item.productId.price)) : Number(item.productId.price);
+                   subtotal += itemUnitPrice * item.quantity;
+                 }
+               });
+               let shippingCost = subtotal > 5000 || subtotal === 0 ? 0 : 150; 
                let discountValue = 0; 
             %>
 
             <div class="space-y-4 text-sm text-gray-600 border-b border-gray-100 pb-6 mb-6">
                 <div class="flex justify-between">
                     <span>Subtotal</span>
-                    <span class="font-medium text-gray-800">₹<%= subtotal %></span>
+                    <span class="font-medium text-gray-800" id="subtotalDisplay">₹<%= subtotal %></span>
                 </div>
                 <div class="flex justify-between">
                     <span>Shipping</span>
-                    <span class="font-medium text-gray-800"><%= shippingCost === 0 ? 'FREE' : '₹' + shippingCost %></span>
+                    <span class="font-medium text-gray-800" id="shippingDisplay"><%= shippingCost === 0 ? 'FREE' : '₹' + shippingCost %></span>
                 </div>
                 <div class="flex justify-between">
                     <span>Discount</span>
@@ -154,7 +161,7 @@
             </div>
             <div class="flex justify-between items-center mb-8">
                 <span class="text-lg font-medium text-gray-800">Total</span>
-                <span class="text-2xl font-bold text-brand-gold">₹<%= subtotal + shippingCost - discountValue %></span>
+                <span class="text-2xl font-bold text-brand-gold" id="totalDisplay">₹<%= subtotal + shippingCost - discountValue %></span>
             </div>
             <div class="mb-6">
                 <label class="block text-sm text-gray-600 mb-2">Have a Coupon?</label>
@@ -170,7 +177,7 @@
     </div>
     </div>
 <% } else { %>
-    <div class="bg-white rounded-xl p-12 text-center max-w-xl mx-auto shadow-card border border-gray-100 my-10">
+    <div class="bg-white rounded-xl p-12 text-center max-w-xl mx-auto shadow-card border border-gray-100 my-10" id="emptyCartView">
         <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
             <i class="fas fa-shopping-bag text-brand-gold text-xl"></i>
         </div>
@@ -213,8 +220,100 @@
 </div>
 </div>
 <div class="max-w-7xl mx-auto px-8 mt-12 pt-8 border-t border-white/10 text-center text-xs text-gray-400">
-<p>© 2024 sneako. All rights reserved.</p>
+<p>© 2026 SNEAKO All rights reserved.</p>
 </div>
 </footer>
+
+<!-- AJAX Cart Quantity & Removal Script -->
+<script>
+async function updateQty(itemId, action) {
+    try {
+        const response = await fetch('/cart/update-quantity', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({ itemId, action })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+            const qtyElem = document.getElementById(`qty-${itemId}`);
+            const totalElem = document.getElementById(`item-total-${itemId}`);
+            if (qtyElem) qtyElem.innerText = data.quantity;
+            if (totalElem) totalElem.innerText = `₹${data.itemTotal}`;
+
+            document.getElementById('subtotalDisplay').innerText = `₹${data.subtotal}`;
+            document.getElementById('shippingDisplay').innerText = data.deliveryFee === 0 ? 'FREE' : `₹${data.deliveryFee}`;
+            document.getElementById('totalDisplay').innerText = `₹${data.finalTotal}`;
+        } else {
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'warning',
+                title: data.message || 'Unable to adjust quantity',
+                showConfirmButton: false,
+                timer: 2000
+            });
+        }
+    } catch (error) {
+        console.error('Error updating quantity:', error);
+    }
+}
+
+async function removeItem(itemId) {
+    const confirm = await Swal.fire({
+        title: 'Remove item?',
+        text: 'Are you sure you want to remove this item from your cart?',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#1A1A1A',
+        cancelButtonColor: '#737373',
+        confirmButtonText: 'Yes, remove'
+    });
+
+    if (!confirm.isConfirmed) return;
+
+    try {
+        const response = await fetch('/cart/remove', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({ itemId })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+            if (data.cartEmpty) {
+                location.reload();
+                return;
+            }
+
+            const rowElem = document.getElementById(`item-row-${itemId}`);
+            if (rowElem) rowElem.remove();
+
+            document.getElementById('subtotalDisplay').innerText = `₹${data.subtotal}`;
+            document.getElementById('shippingDisplay').innerText = data.deliveryFee === 0 ? 'FREE' : `₹${data.deliveryFee}`;
+            document.getElementById('totalDisplay').innerText = `₹${data.finalTotal}`;
+
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: 'Item removed',
+                showConfirmButton: false,
+                timer: 1500
+            });
+        }
+    } catch (error) {
+        console.error('Error removing item:', error);
+    }
+}
+</script>
 </body>
 </html>

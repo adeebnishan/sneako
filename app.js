@@ -15,6 +15,7 @@ const app = express();
 // 1. Database Connection
 connectDB();
 
+
 // 2. Settings & Basic Middleware
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -59,6 +60,15 @@ app.use((err, req, res, next) => {
     console.error(err.stack);
     res.status(500).send('Something went wrong on the server!');
 });
+
+
+
+
+
+
+
+
+
 
 // 8. Server Port
 const PORT = process.env.PORT || 3000;
