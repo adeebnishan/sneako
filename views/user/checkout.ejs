@@ -6,6 +6,7 @@
 <title>Checkout - SNEAKO</title>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     tailwind.config = {
       theme: {
@@ -57,7 +58,7 @@
 <i class="fa-solid fa-search absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500"></i>
 </div>
 <div class="flex space-x-4">
-<a class="hover:text-brand-lightBrown transition-colors" href="#"><i class="fa-regular fa-heart"></i></a>
+<a class="hover:text-brand-lightBrown transition-colors" href="/wishlist"><i class="fa-regular fa-heart"></i></a>
 <a class="text-brand-lightBrown transition-colors" href="/cart"><i class="fa-solid fa-shopping-cart"></i></a>
 <a class="hover:text-brand-lightBrown transition-colors" href="/profile"><i class="fa-regular fa-user"></i></a>
 </div>
@@ -80,6 +81,10 @@
             <h2 class="text-xl font-bold mb-6">Order Details</h2>
             <div class="space-y-6">
                 <% cart.items.forEach(item => { %>
+                <%
+                    const variant = item.productId.variants && item.productId.variants.find(v => Number(v.size) === Number(item.size));
+                    const unitPrice = variant ? variant.price : item.productId.price;
+                %>
                 <div class="flex items-start gap-4 pb-6 border-b border-gray-100 last:border-0 last:pb-0 relative">
                     <div class="w-24 h-24 bg-gray-50 rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center p-2">
                         <img alt="<%= item.productId.name %>" class="w-full h-full object-contain mix-blend-multiply" src="<%= item.productId.images && item.productId.images.length > 0 ? '/uploads/products/' + item.productId.images[0] : 'https://via.placeholder.com/150' %>"/>
@@ -92,7 +97,7 @@
                                 <span class="text-brand-muted text-xs">Qty:</span>
                                 <span class="font-medium w-4 text-center"><%= item.quantity %></span>
                             </div>
-                            <span class="font-bold text-[#D4A373]">₹<%= item.productId.price %></span>
+                            <span class="font-bold text-[#D4A373]">₹<%= unitPrice %></span>
                         </div>
                     </div>
                 </div>
@@ -150,12 +155,20 @@
             
             <% 
                let subtotal = 0;
-               cart.items.forEach(item => { subtotal += item.productId.price * item.quantity; });
+               cart.items.forEach(item => { 
+                   const variant = item.productId.variants && item.productId.variants.find(v => Number(v.size) === Number(item.size));
+                   const unitPrice = variant ? variant.price : item.productId.price;
+                   subtotal += unitPrice * item.quantity; 
+               });
                let deliveryFee = subtotal > 5000 ? 0 : 150; 
                let tax = Math.round(subtotal * 0.18); 
-               let finalTotal = subtotal + deliveryFee + tax;
+               let discount = (typeof appliedCoupon !== 'undefined' && appliedCoupon) ? Number(appliedCoupon.discount) : 0;
+               let finalTotal = Math.max(0, subtotal + deliveryFee + tax - discount);
+               const currentWalletBalance = typeof walletBalance !== 'undefined' ? Number(walletBalance) : 0;
+               const hasEnoughWallet = currentWalletBalance >= finalTotal;
             %>
 
+            <!-- Price Breakdown -->
             <div class="space-y-4 mb-6 text-sm">
                 <div class="flex justify-between">
                     <span class="text-brand-muted">Subtotal</span>
@@ -169,18 +182,44 @@
                     <span class="text-brand-muted">Tax (18%)</span>
                     <span class="font-medium">₹<%= tax %></span>
                 </div>
-            </div>
-            
-            <div class="border-t border-gray-100 pt-4 mb-8">
-                <div class="flex justify-between items-center">
-                    <span class="font-bold text-lg">Total</span>
-                    <span class="font-bold text-lg text-[#D4A373]">₹<%= finalTotal %></span>
+                <!-- Live Coupon Discount Row -->
+                <div id="discountRow" class="flex justify-between text-emerald-600 font-semibold <%= (typeof appliedCoupon !== 'undefined' && appliedCoupon) ? '' : 'hidden' %>">
+                    <span>Coupon Discount</span>
+                    <span id="discountValue">-₹<%= discount %></span>
                 </div>
             </div>
             
+            <div class="border-t border-gray-100 pt-4 mb-6">
+                <div class="flex justify-between items-center">
+                    <span class="font-bold text-lg">Total</span>
+                    <span class="font-bold text-lg text-[#D4A373]" id="finalTotalText">₹<%= finalTotal %></span>
+                </div>
+            </div>
+
+            <!-- Have a Coupon Input Container -->
+            <div class="mb-6 p-4 bg-[#FAF7F2] rounded-xl border border-[#EADBCC]">
+                <label class="block text-xs font-bold text-brand-text uppercase tracking-wider mb-2">Have a Coupon?</label>
+                
+                <div id="couponApplyBox" class="flex gap-2 <%= (typeof appliedCoupon !== 'undefined' && appliedCoupon) ? 'hidden' : '' %>">
+                    <input type="text" id="couponCodeInput" placeholder="ENTER CODE" class="w-full bg-white border border-stone-300 rounded-lg px-3 py-2 text-xs uppercase font-medium focus:ring-1 focus:ring-black focus:border-black outline-none"/>
+                    <button type="button" onclick="applyCoupon()" class="bg-[#1C1917] hover:bg-black text-white text-xs font-semibold px-4 py-2 rounded-lg transition">Apply</button>
+                </div>
+
+                <div id="couponAppliedBox" class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 <%= (typeof appliedCoupon !== 'undefined' && appliedCoupon) ? '' : 'hidden' %>">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-tag text-emerald-600 text-xs"></i>
+                        <span id="appliedCodeText" class="text-xs font-bold text-emerald-800 uppercase tracking-wide"><%= (typeof appliedCoupon !== 'undefined' && appliedCoupon) ? appliedCoupon.code : '' %></span>
+                        <span class="text-[10px] bg-emerald-200 text-emerald-900 px-1.5 py-0.5 rounded font-bold">Applied</span>
+                    </div>
+                    <button type="button" onclick="removeCoupon()" class="text-xs text-rose-600 hover:text-rose-800 font-bold transition">Remove</button>
+                </div>
+            </div>
+            
+            <!-- Payment Methods List -->
             <div class="mb-6 space-y-3">
                 <h3 class="font-semibold text-sm mb-2">Payment Method</h3>
                 
+                <!-- Online Razorpay -->
                 <label class="flex items-center space-x-3 p-3 border border-brand-lightBrown bg-brand-lightBrown bg-opacity-10 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
                     <input type="radio" name="paymentMethod" value="Razorpay" checked class="text-brand-dark focus:ring-brand-dark w-4 h-4">
                     <div class="flex flex-col">
@@ -189,6 +228,25 @@
                     </div>
                 </label>
 
+                <!-- SNEAKO Wallet Option -->
+                <label class="flex items-center space-x-3 p-3 border rounded-lg transition-colors <%= hasEnoughWallet ? 'border-gray-200 cursor-pointer hover:bg-gray-50' : 'border-gray-100 opacity-60 cursor-not-allowed bg-gray-50' %>">
+                    <input type="radio" name="paymentMethod" value="Wallet" <%= !hasEnoughWallet ? 'disabled' : '' %> class="text-brand-dark focus:ring-brand-dark w-4 h-4 disabled:opacity-40">
+                    <div class="flex flex-col flex-1">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm font-medium text-gray-900">SNEAKO Wallet</span>
+                            <span class="text-xs font-bold <%= hasEnoughWallet ? 'text-emerald-700' : 'text-gray-400' %>">
+                                ₹<%= currentWalletBalance.toFixed(2) %>
+                            </span>
+                        </div>
+                        <% if (!hasEnoughWallet) { %>
+                            <span class="text-[11px] text-rose-500 font-medium mt-0.5">Insufficient balance for this order</span>
+                        <% } else { %>
+                            <span class="text-[11px] text-emerald-600 font-medium mt-0.5">Instant checkout from balance</span>
+                        <% } %>
+                    </div>
+                </label>
+
+                <!-- Cash on Delivery -->
                 <label class="flex items-center space-x-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
                     <input type="radio" name="paymentMethod" value="COD" class="text-brand-dark focus:ring-brand-dark w-4 h-4">
                     <span class="text-sm font-medium">Cash on Delivery (COD)</span>
@@ -218,7 +276,7 @@
 <div>
 <h4 class="text-white font-semibold mb-4">About</h4>
 <ul class="space-y-2">
-<li><a class="hover:text-white transition-colors" href="#">Learn More</a></li>
+<li><a class="hover:text-white transition-colors" href="#">Our story</a></li>
 </ul>
 </div>
 <div>
@@ -243,13 +301,13 @@
 </div>
 </div>
 <div class="text-center pt-8 border-t border-white/10 text-xs">
-<p>© 2024 Sneako. All rights reserved.</p>
+<p>© 2026 Sneako. All rights reserved.</p>
 </div>
 </div>
 </footer>
 
 <script>
-    // Visual toggles for address selection
+    // Address Radio Selection Styling
     document.querySelectorAll('input[name="selectedAddress"]').forEach((radio) => {
         radio.addEventListener('change', function() {
             document.querySelectorAll('.address-card').forEach(card => {
@@ -263,7 +321,56 @@
         });
     });
 
-    // Form Submission & Razorpay Pop-up Handling
+    // Apply Coupon AJAX
+    async function applyCoupon() {
+        const input = document.getElementById('couponCodeInput');
+        const code = input.value.trim();
+        if (!code) {
+            return Swal.fire({ icon: 'warning', title: 'Empty Code', text: 'Please enter a coupon code.', confirmButtonColor: '#1C1917' });
+        }
+
+        try {
+            const res = await fetch('/checkout/apply-coupon', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code })
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                Swal.fire({ icon: 'success', title: 'Coupon Applied', text: data.message, confirmButtonColor: '#1C1917' });
+                document.getElementById('couponApplyBox').classList.add('hidden');
+                document.getElementById('couponAppliedBox').classList.remove('hidden');
+                document.getElementById('appliedCodeText').innerText = data.code;
+                document.getElementById('discountRow').classList.remove('hidden');
+                document.getElementById('discountValue').innerText = `-₹${data.discount}`;
+                document.getElementById('finalTotalText').innerText = `₹${data.finalTotal}`;
+            } else {
+                Swal.fire({ icon: 'error', title: 'Cannot Apply', text: data.message, confirmButtonColor: '#1C1917' });
+            }
+        } catch (err) {
+            Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to apply coupon. Try again.', confirmButtonColor: '#1C1917' });
+        }
+    }
+
+    // Remove Coupon AJAX
+    async function removeCoupon() {
+        try {
+            const res = await fetch('/checkout/remove-coupon', { method: 'POST' });
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('couponCodeInput').value = '';
+                document.getElementById('couponApplyBox').classList.remove('hidden');
+                document.getElementById('couponAppliedBox').classList.add('hidden');
+                document.getElementById('discountRow').classList.add('hidden');
+                document.getElementById('finalTotalText').innerText = `₹${data.finalTotal}`;
+            }
+        } catch (err) {
+            console.error('Error removing coupon:', err);
+        }
+    }
+
+    // Checkout Form Submission
     document.getElementById('checkoutForm')?.addEventListener('submit', async function(e) {
         e.preventDefault();
         const submitBtn = document.getElementById('submitBtn');
@@ -282,43 +389,68 @@
 
             const result = await response.json();
 
-            // Handle Server Error Responses (Out of stock, COD Limits, etc.)
             if (!result.success) {
-                alert(result.message);
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Order Failed',
+                    text: result.message || 'Unable to place order.',
+                    confirmButtonColor: '#1C1917'
+                });
                 submitBtn.disabled = false;
                 submitBtn.innerText = 'Place Order';
                 return;
             }
 
-            // Route 1: Successful COD Order
-            if (result.method === 'COD') {
-                alert(result.message);
-                window.location.href = '/home'; // Will redirect to a proper success page later
+            // Wallet or COD: Direct redirect to Success confirmation
+            if (result.method === 'COD' || result.method === 'Wallet') {
+                window.location.href = `/order/success/${result.orderId}`;
             } 
-            
-            // Route 2: Fire Up Razorpay Portal
             else if (result.method === 'Razorpay') {
+                const currentDbOrderId = result.order_db_id;
+
                 const options = {
                     "key": result.key_id, 
                     "amount": result.order.amount, 
                     "currency": "INR",
-                    "name": "SNEAKO Premium",
-                    "description": "Footwear Order Payment",
-                    "order_id": result.order.id, 
-                    "handler": function (response){
-                        // Payment Successful!
-                        alert("Payment Processed Successfully!");
-                        window.location.href = '/home'; // Will redirect to a proper success page later
+                    "name": "SNEAKO",
+                    "description": "Premium Footwear Purchase",
+                    "order_id": result.order.id,
+                    "modal": {
+                        "ondismiss": function() {
+                            window.location.href = `/order/failed/${currentDbOrderId}`;
+                        }
+                    }, 
+                    "handler": async function (razorpayResponse) {
+                        try {
+                            const verifyRes = await fetch('/order/verify-payment', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    razorpay_order_id:   razorpayResponse.razorpay_order_id,
+                                    razorpay_payment_id: razorpayResponse.razorpay_payment_id,
+                                    razorpay_signature:  razorpayResponse.razorpay_signature
+                                })
+                            });
+
+                            const verifyData = await verifyRes.json();
+
+                            if (verifyData.success) {
+                                window.location.href = `/order/success/${verifyData.orderId || currentDbOrderId}`;
+                            } else {
+                                window.location.href = `/order/failed/${currentDbOrderId}`;
+                            }
+                        } catch (err) {
+                            console.error('Verification error:', err);
+                            window.location.href = `/order/failed/${currentDbOrderId}`;
+                        }
                     },
                     "theme": { "color": "#1C1917" }
                 };
                 
                 const rzp = new Razorpay(options);
                 
-                rzp.on('payment.failed', function (response){
-                    alert("Payment Failed or Cancelled. Please try again.");
-                    submitBtn.disabled = false;
-                    submitBtn.innerText = 'Place Order';
+                rzp.on('payment.failed', function (resp) {
+                    window.location.href = `/order/failed/${currentDbOrderId}`;
                 });
                 
                 rzp.open();
@@ -326,7 +458,12 @@
 
         } catch (error) {
             console.error(error);
-            alert("A critical error occurred connecting to the server.");
+            Swal.fire({
+                icon: 'error',
+                title: 'Server Error',
+                text: 'A critical error occurred connecting to the server.',
+                confirmButtonColor: '#1C1917'
+            });
             submitBtn.disabled = false;
             submitBtn.innerText = 'Place Order';
         }

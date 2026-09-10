@@ -5,11 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My Wishlist | SNEAKO</title>
   
-  <!-- Font Awesome & Google Fonts -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  
-  <!-- SweetAlert2 -->
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
   <style>
@@ -24,22 +21,10 @@
       --border-tan: #D9C8B4;
     }
 
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-    }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
 
-    body {
-      background-color: var(--bg-cream);
-      color: var(--text-dark);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
+    body { background-color: var(--bg-cream); color: var(--text-dark); min-height: 100vh; display: flex; flex-direction: column; }
 
-    /* Navbar styling */
     .navbar {
       background-color: #0E0E0E;
       padding: 18px 48px;
@@ -58,94 +43,25 @@
       text-decoration: none;
     }
 
-    .nav-links {
-      display: flex;
-      gap: 32px;
-      list-style: none;
-    }
+    .nav-links { display: flex; gap: 32px; list-style: none; }
+    .nav-links a { color: #C2C2C2; text-decoration: none; font-size: 14px; font-weight: 500; transition: color 0.2s ease; }
+    .nav-links a:hover { color: #fff; }
 
-    .nav-links a {
-      color: #C2C2C2;
-      text-decoration: none;
-      font-size: 14px;
-      font-weight: 500;
-      transition: color 0.2s ease;
-    }
+    .nav-actions { display: flex; align-items: center; gap: 20px; }
 
-    .nav-links a:hover {
-      color: #fff;
-    }
+    .search-box { position: relative; display: flex; align-items: center; }
+    .search-box input { background: #FFFFFF; border: none; outline: none; padding: 8px 36px 8px 16px; border-radius: 20px; font-size: 13px; width: 220px; }
+    .search-box i { position: absolute; right: 12px; color: #737373; font-size: 14px; }
 
-    .nav-actions {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-    }
+    .nav-icons a { color: #fff; font-size: 17px; text-decoration: none; margin-left: 14px; transition: opacity 0.2s; }
+    .nav-icons a:hover { opacity: 0.8; }
 
-    .search-box {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
+    .wishlist-container { max-width: 1200px; margin: 40px auto; padding: 0 24px; width: 100%; flex: 1; }
 
-    .search-box input {
-      background: #FFFFFF;
-      border: none;
-      outline: none;
-      padding: 8px 36px 8px 16px;
-      border-radius: 20px;
-      font-size: 13px;
-      width: 220px;
-    }
+    .wishlist-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 32px; }
 
-    .search-box i {
-      position: absolute;
-      right: 12px;
-      color: #737373;
-      font-size: 14px;
-    }
-
-    .nav-icons a {
-      color: #fff;
-      font-size: 17px;
-      text-decoration: none;
-      margin-left: 14px;
-      transition: opacity 0.2s;
-    }
-
-    .nav-icons a:hover {
-      opacity: 0.8;
-    }
-
-    /* Main Container */
-    .wishlist-container {
-      max-width: 1200px;
-      margin: 40px auto;
-      padding: 0 24px;
-      width: 100%;
-      flex: 1;
-    }
-
-    /* Header Section */
-    .wishlist-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      margin-bottom: 32px;
-    }
-
-    .wishlist-title h1 {
-      font-size: 32px;
-      font-weight: 700;
-      color: var(--text-dark);
-      letter-spacing: -0.5px;
-    }
-
-    .wishlist-title p {
-      font-size: 14px;
-      color: var(--text-muted);
-      margin-top: 6px;
-    }
+    .wishlist-title h1 { font-size: 32px; font-weight: 700; color: var(--text-dark); letter-spacing: -0.5px; }
+    .wishlist-title p { font-size: 14px; color: var(--text-muted); margin-top: 6px; }
 
     .btn-clear-all {
       background-color: var(--btn-dark);
@@ -158,17 +74,9 @@
       cursor: pointer;
       transition: background-color 0.2s ease;
     }
+    .btn-clear-all:hover { background-color: var(--btn-dark-hover); }
 
-    .btn-clear-all:hover {
-      background-color: var(--btn-dark-hover);
-    }
-
-    /* Grid & Cards */
-    .wishlist-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 28px;
-    }
+    .wishlist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 28px; }
 
     .wishlist-card {
       background-color: var(--card-bg);
@@ -176,14 +84,10 @@
       padding: 16px;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.03);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
-
-    .wishlist-card:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
-    }
+    .wishlist-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.06); }
 
     .img-wrapper {
       width: 100%;
@@ -196,39 +100,13 @@
       align-items: center;
       justify-content: center;
     }
+    .img-wrapper img { width: 100%; height: 100%; object-fit: contain; }
 
-    .img-wrapper img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
+    .product-info { flex: 1; }
+    .product-name { font-size: 15px; font-weight: 600; color: var(--text-dark); margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .product-price { font-size: 16px; font-weight: 700; color: var(--accent-gold); margin-bottom: 16px; }
 
-    .product-info {
-      flex: 1;
-    }
-
-    .product-name {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--text-dark);
-      margin-bottom: 6px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .product-price {
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--accent-gold);
-      margin-bottom: 16px;
-    }
-
-    .card-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    .card-actions { display: flex; flex-direction: column; gap: 8px; }
 
     .btn-add-cart {
       background-color: var(--btn-dark);
@@ -240,11 +118,11 @@
       font-weight: 600;
       cursor: pointer;
       transition: background-color 0.2s;
+      text-decoration: none;
+      text-align: center;
+      display: block;
     }
-
-    .btn-add-cart:hover {
-      background-color: var(--btn-dark-hover);
-    }
+    .btn-add-cart:hover { background-color: var(--btn-dark-hover); }
 
     .btn-remove {
       background-color: transparent;
@@ -257,36 +135,12 @@
       cursor: pointer;
       transition: all 0.2s;
     }
+    .btn-remove:hover { background-color: #F8F4EE; border-color: #b59f84; }
 
-    .btn-remove:hover {
-      background-color: #F8F4EE;
-      border-color: #b59f84;
-    }
-
-    /* Empty state */
-    .empty-wishlist {
-      text-align: center;
-      padding: 80px 20px;
-      background: #FFFFFF;
-      border-radius: 12px;
-    }
-
-    .empty-wishlist i {
-      font-size: 48px;
-      color: #d1c4b5;
-      margin-bottom: 16px;
-    }
-
-    .empty-wishlist h3 {
-      font-size: 20px;
-      font-weight: 600;
-      margin-bottom: 8px;
-    }
-
-    .empty-wishlist p {
-      color: var(--text-muted);
-      margin-bottom: 24px;
-    }
+    .empty-wishlist { text-align: center; padding: 80px 20px; background: #FFFFFF; border-radius: 12px; }
+    .empty-wishlist i { font-size: 48px; color: #d1c4b5; margin-bottom: 16px; }
+    .empty-wishlist h3 { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+    .empty-wishlist p { color: var(--text-muted); margin-bottom: 24px; }
 
     .btn-shop-now {
       background-color: var(--btn-dark);
@@ -302,7 +156,6 @@
 </head>
 <body>
 
-  <!-- Navigation Bar -->
   <nav class="navbar">
     <a href="/home" class="brand-logo">SNEAKO</a>
     <ul class="nav-links">
@@ -317,7 +170,6 @@
     </div>
   </nav>
 
-  <!-- Wishlist Content -->
   <main class="wishlist-container">
     <div class="wishlist-header">
       <div class="wishlist-title">
@@ -333,14 +185,14 @@
       <div class="wishlist-grid" id="wishlistGrid">
         <% items.forEach(item => { %>
           <% if (item.productId) { %>
-            <% 
+            <%
               let imgPath = 'https://via.placeholder.com/300';
               if (item.productId.images && item.productId.images.length > 0) {
                 imgPath = '/uploads/products/' + item.productId.images[0];
               } else if (item.productId.productImages && item.productId.productImages.length > 0) {
                 imgPath = '/uploads/products/' + item.productId.productImages[0];
               }
-              let prodName = item.productId.name || item.productId.productName || 'Sneaker';
+              let prodName  = item.productId.name || item.productId.productName || 'Sneaker';
               let prodPrice = item.productId.price || item.productId.salePrice || item.productId.regularPrice || 0;
             %>
             <div class="wishlist-card" id="card-<%= item.productId._id %>">
@@ -352,7 +204,14 @@
                 <div class="product-price">₹<%= prodPrice %></div>
               </div>
               <div class="card-actions">
-                <button class="btn-add-cart" onclick="addToCart('<%= item.productId._id %>')">Add to Cart</button>
+                <!--
+                  FIX: Was sending fetch to /cart/add with no size field,
+                  which caused a silent Mongoose validation error (size required).
+                  Now redirects to product page so user picks size before adding.
+                -->
+                <a href="/product/<%= item.productId._id %>" class="btn-add-cart">
+                  <i class="fa-solid fa-cart-plus" style="margin-right:6px;"></i>Add to Cart
+                </a>
                 <button class="btn-remove" onclick="removeFromWishlist('<%= item.productId._id %>')">Remove</button>
               </div>
             </div>
@@ -370,35 +229,7 @@
   </main>
 
   <script>
-    // 1. Add to Cart from Wishlist
-    async function addToCart(productId) {
-      try {
-        const response = await fetch('/cart/add', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ productId: productId, quantity: 1 })
-        });
-
-        if (response.redirected) {
-          window.location.href = response.url;
-          return;
-        }
-
-        Swal.fire({
-          toast: true,
-          position: 'top-end',
-          icon: 'success',
-          title: 'Added to cart!',
-          showConfirmButton: false,
-          timer: 1500
-        });
-      } catch (err) {
-        console.error(err);
-        Swal.fire({ icon: 'error', title: 'Error', text: 'Could not add to cart.' });
-      }
-    }
-
-    // 2. Remove Single Item from Wishlist
+    // Remove Single Item from Wishlist (unchanged)
     async function removeFromWishlist(productId) {
       try {
         const response = await fetch('/wishlist/remove', {
@@ -431,7 +262,7 @@
       }
     }
 
-    // 3. Clear All Items
+    // Clear All Items (unchanged)
     async function clearWishlist() {
       const confirm = await Swal.fire({
         title: 'Clear Wishlist?',

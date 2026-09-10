@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>SNEAKO - Order Details</title>
+  <!-- Tailwind CSS v3 CDN with forms and container queries -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              topbar: '#483524',
+              pageBg: '#F8F5F0',
+              accent: '#C48A54',
+              darkBtn: '#222222',
+              cardBg: '#FFFFFF',
+              stepDone: '#403225',
+              stepBg: '#E7EBF0'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style data-purpose="custom-typography">
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-[#F8F5F0] min-h-screen text-[#222222] antialiased pb-16">
+<!-- BEGIN: MainHeader -->
+<header class="bg-[#483524] text-white w-full px-6 py-3.5 shadow-sm">
+  <div class="max-w-[1240px] mx-auto flex items-center justify-between gap-4">
+    <!-- Left Logo & Navigation Links -->
+    <div class="flex items-center space-x-10">
+      <a class="font-bold text-xl tracking-wider text-white select-none" href="/home">SNEAKO</a>
+      <nav class="hidden md:flex items-center space-x-8 text-sm font-normal text-[#E2D8CC]">
+        <a class="hover:text-white transition-colors" href="/shop">Men's Collection</a>
+        <a class="hover:text-white transition-colors" href="/shop">Women's Collection</a>
+        <a class="hover:text-white transition-colors" href="/shop">Kids Collection</a>
+      </nav>
+    </div>
+    <!-- Right Search & Action Icons -->
+    <div class="flex items-center space-x-5">
+      <!-- Search Input Bar -->
+      <div class="relative w-48 sm:w-64 md:w-72">
+        <input class="w-full bg-white text-stone-800 placeholder-stone-400 text-sm rounded-full py-1.5 pl-4 pr-9 focus:outline-none focus:ring-1 focus:ring-stone-400 border-none h-9" placeholder="Search..." type="text"/>
+        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 pointer-events-none">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+          </svg>
+        </span>
+      </div>
+      <!-- Wishlist Icon -->
+      <a href="/wishlist" aria-label="Wishlist" class="text-[#E2D8CC] hover:text-white transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+        </svg>
+      </a>
+      <!-- Shopping Cart Icon -->
+      <a href="/cart" aria-label="Cart" class="text-[#E2D8CC] hover:text-white transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+        </svg>
+      </a>
+      <!-- User Profile Icon -->
+      <a href="/profile" aria-label="Profile" class="text-[#E2D8CC] hover:text-white transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+        </svg>
+      </a>
+    </div>
+  </div>
+</header>
+<!-- END: MainHeader -->
+
+<!-- BEGIN: MainContent -->
+<main class="max-w-[1020px] mx-auto px-4 sm:px-6 pt-7 pb-10">
+  
+  <%
+    let currentStatus = order.orderStatus || 'Pending';
+    let isFailed = (order.paymentStatus === 'Failed');
+    if (isFailed) currentStatus = 'Payment Failed';
+
+    let activeStep = 1;
+    if (order.orderStatus === 'Processing') activeStep = 2;
+    if (order.orderStatus === 'Shipped') activeStep = 3;
+    if (order.orderStatus === 'Delivered') activeStep = 4;
+    if (order.orderStatus === 'Return Requested') activeStep = 4;
+
+    const estDeliveryDate = new Date(new Date(order.createdAt).getTime() + (5 * 24 * 60 * 60 * 1000)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const formattedOrderDate = new Date(order.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+    let subtotalCalculated = 0;
+    order.items.forEach(i => { subtotalCalculated += (i.price * i.quantity); });
+    let deliveryFee = subtotalCalculated > 5000 || subtotalCalculated === 0 ? 0 : 150;
+    let taxAmount = Math.round(subtotalCalculated * 0.18);
+
+    const primaryItem = order.items && order.items[0];
+    let primaryImg = 'https://via.placeholder.com/380';
+    if (primaryItem) {
+      if (primaryItem.image) {
+        primaryImg = '/uploads/products/' + primaryItem.image;
+      } else if (primaryItem.productId && primaryItem.productId.images && primaryItem.productId.images.length > 0) {
+        primaryImg = '/uploads/products/' + primaryItem.productId.images[0];
+      }
+    }
+  %>
+
+  <!-- Page Title & Status Pill Badge -->
+  <div class="flex items-center justify-between mb-5">
+    <div class="flex items-center gap-3">
+      <a href="/orders" class="text-stone-500 hover:text-black transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+      </a>
+      <h1 class="text-3xl font-extrabold text-[#222222] tracking-tight">Order Details</h1>
+    </div>
+    <span class="inline-flex items-center px-4 py-1.5 rounded-full text-xs font-semibold <%= isFailed ? 'bg-red-50 text-red-600 border border-red-200' : 'bg-[#222222] text-white' %> tracking-wide shadow-sm">
+      <%= currentStatus %>
+    </span>
+  </div>
+
+  <!-- BEGIN: DeliveryProgressSection -->
+  <section class="bg-white rounded-xl p-6 mb-6 shadow-sm border border-stone-100" data-purpose="delivery-progress">
+    <!-- Section Heading & Expected Date -->
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="text-sm font-bold text-[#222222]">Delivery Progress</h2>
+      <span class="text-xs font-medium text-stone-600">
+        <%= isFailed ? 'Order processing halted' : ('Expected Delivery: ' + estDeliveryDate) %>
+      </span>
+    </div>
+    <!-- Stepper Tracking Bar -->
+    <div class="w-full max-w-2xl mx-auto py-2">
+      <div class="flex items-center justify-between relative">
+        <!-- Step 1: Order Placed -->
+        <div class="flex flex-col items-center relative z-10">
+          <div class="w-9 h-9 rounded-full <%= activeStep >= 1 ? 'bg-[#403225] text-white' : 'bg-[#E7EBF0] text-stone-500' %> flex items-center justify-center shadow">
+            <svg class="w-4 h-4 stroke-current" fill="none" viewBox="0 0 24 24">
+              <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"></path>
+            </svg>
+          </div>
+          <span class="mt-2 text-[11px] font-medium text-[#222222] whitespace-nowrap">Order Placed</span>
+        </div>
+        
+        <!-- Connector Line 1 -->
+        <div class="flex-1 h-[3px] <%= activeStep >= 2 ? 'bg-[#403225]' : 'bg-[#E7EBF0]' %> -mt-5 mx-2 rounded-full"></div>
+        
+        <!-- Step 2: Processing -->
+        <div class="flex flex-col items-center relative z-10">
+          <div class="w-9 h-9 rounded-full <%= activeStep >= 2 ? 'bg-[#403225] text-white' : 'bg-[#E7EBF0] text-stone-500' %> flex items-center justify-center shadow text-xs font-semibold">
+            <% if (activeStep > 2) { %>
+              <svg class="w-4 h-4 stroke-current" fill="none" viewBox="0 0 24 24">
+                <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"></path>
+              </svg>
+            <% } else { %>
+              2
+            <% } %>
+          </div>
+          <span class="mt-2 text-[11px] font-medium text-[#222222] whitespace-nowrap">Processing</span>
+        </div>
+        
+        <!-- Connector Line 2 -->
+        <div class="flex-1 h-[3px] <%= activeStep >= 3 ? 'bg-[#403225]' : 'bg-[#E7EBF0]' %> -mt-5 mx-2 rounded-full"></div>
+        
+        <!-- Step 3: Shipped -->
+        <div class="flex flex-col items-center relative z-10">
+          <div class="w-9 h-9 rounded-full <%= activeStep >= 3 ? 'bg-[#403225] text-white' : 'bg-[#E7EBF0] text-stone-500' %> text-xs font-semibold flex items-center justify-center shadow">
+            <% if (activeStep > 3) { %>
+              <svg class="w-4 h-4 stroke-current" fill="none" viewBox="0 0 24 24">
+                <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"></path>
+              </svg>
+            <% } else { %>
+              3
+            <% } %>
+          </div>
+          <span class="mt-2 text-[11px] font-medium text-[#222222] whitespace-nowrap text-center">
+            Shipped
+          </span>
+        </div>
+        
+        <!-- Connector Line 3 -->
+        <div class="flex-1 h-[3px] <%= activeStep >= 4 ? 'bg-[#403225]' : 'bg-[#E7EBF0]' %> -mt-5 mx-2 rounded-full"></div>
+        
+        <!-- Step 4: Delivered -->
+        <div class="flex flex-col items-center relative z-10">
+          <div class="w-9 h-9 rounded-full <%= activeStep >= 4 ? 'bg-[#403225] text-white' : 'bg-[#E7EBF0] text-stone-500' %> text-xs font-semibold flex items-center justify-center shadow">
+            <% if (activeStep === 4) { %>
+              <svg class="w-4 h-4 stroke-current" fill="none" viewBox="0 0 24 24">
+                <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"></path>
+              </svg>
+            <% } else { %>
+              4
+            <% } %>
+          </div>
+          <span class="mt-2 text-[11px] font-medium text-[#222222] whitespace-nowrap"><%= order.orderStatus === 'Return Requested' ? 'Return Requested' : 'Delivered' %></span>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- END: DeliveryProgressSection -->
+
+  <!-- BEGIN: OrderAndProductInfoSection -->
+  <section class="bg-white rounded-xl p-6 mb-6 shadow-sm border border-stone-100" data-purpose="order-product-details">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Left Column: Details & Items -->
+      <div class="lg:col-span-6 flex flex-col justify-between h-full">
+        <div>
+          <!-- Order Information Header -->
+          <h2 class="text-base font-bold text-[#222222] mb-3">Order Information</h2>
+          <div class="space-y-1.5 text-xs text-[#222222] mb-6">
+            <p><span class="font-bold">Order ID:</span>  #ORD-<%= order._id.toString().slice(-6).toUpperCase() %></p>
+            <p><span class="font-bold">Order Date:</span>  <%= formattedOrderDate %></p>
+          </div>
+          
+          <!-- Product Details Section -->
+          <h3 class="text-xs font-bold text-[#222222] uppercase tracking-wider mb-3">Product Details</h3>
+          
+          <div class="space-y-5">
+            <% order.items.forEach(item => { %>
+              <div class="pb-3 border-b border-stone-100 last:border-0 last:pb-0">
+                <h4 class="text-xs font-bold text-[#222222] mb-1.5"><%= item.name %></h4>
+                <div class="flex justify-between items-baseline text-xs text-stone-600 mb-1">
+                  <span>Size:</span>
+                  <span class="font-bold text-[#222222]"><%= item.size || 'Standard' %></span>
+                </div>
+                <div class="flex justify-between items-baseline text-xs text-stone-600 mb-1">
+                  <span>Quantity:</span>
+                  <span class="font-bold text-[#222222]"><%= item.quantity %></span>
+                </div>
+                <div class="flex justify-between items-baseline text-xs">
+                  <span class="text-stone-600">Price:</span>
+                  <span class="text-sm font-bold text-[#C48A54]">₹<%= item.price %></span>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+
+        <!-- Action / Review Button -->
+        <div class="mt-6">
+          <% if (primaryItem && primaryItem.productId) { %>
+            <a href="/product/<%= primaryItem.productId._id || primaryItem.productId %>" class="block w-full py-2.5 bg-[#222222] hover:bg-black text-white text-xs font-semibold rounded-lg shadow transition-colors text-center">
+              Write a Review
+            </a>
+          <% } else { %>
+            <a href="/shop" class="block w-full py-2.5 bg-[#222222] hover:bg-black text-white text-xs font-semibold rounded-lg shadow transition-colors text-center">
+              Continue Shopping
+            </a>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- Right Column: Product Image -->
+      <div class="lg:col-span-6 w-full flex items-center justify-center">
+        <div class="w-full overflow-hidden rounded-xl bg-stone-50 shadow-sm aspect-[4/3] max-h-[380px] p-4 flex items-center justify-center border border-stone-100">
+          <img alt="Purchased Sneaker" class="w-full h-full object-contain mix-blend-multiply" src="<%= primaryImg %>"/>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- END: OrderAndProductInfoSection -->
+
+  <!-- BEGIN: AddressAndDeliveryInfoSection -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+    <!-- Delivery Address Card -->
+    <section class="bg-white rounded-xl p-6 shadow-sm border border-stone-100 flex flex-col justify-between" data-purpose="delivery-address">
+      <div>
+        <h2 class="text-sm font-bold text-[#222222] mb-3">Delivery Address</h2>
+        <div class="text-xs text-stone-700 leading-relaxed space-y-1 mb-5">
+          <p class="font-bold text-[#222222]"><%= order.shippingAddress.fullName %></p>
+          <p><%= order.shippingAddress.addressLine1 %></p>
+          <% if (order.shippingAddress.addressLine2) { %>
+            <p><%= order.shippingAddress.addressLine2 %></p>
+          <% } %>
+          <p><%= order.shippingAddress.city %>, <%= order.shippingAddress.state %> <%= order.shippingAddress.pincode %></p>
+          <p class="pt-1"><span class="font-bold text-[#222222]">Phone:</span>  <%= order.shippingAddress.phone %></p>
+        </div>
+      </div>
+      <div>
+        <a href="/address" class="block w-full py-2.5 bg-[#222222] hover:bg-black text-white text-xs font-semibold rounded-lg shadow transition-colors text-center">
+          Manage Addresses
+        </a>
+      </div>
+    </section>
+
+    <!-- Delivery Information Card -->
+    <section class="bg-white rounded-xl p-6 shadow-sm border border-stone-100" data-purpose="delivery-information">
+      <h2 class="text-sm font-bold text-[#222222] mb-4">Delivery Information</h2>
+      <div class="text-xs space-y-3">
+        <div class="flex justify-between items-center text-stone-600">
+          <span>Courier Name:</span>
+          <span class="font-bold text-[#222222]">Express Logistics</span>
+        </div>
+        <div class="flex justify-between items-center text-stone-600">
+          <span>Tracking ID:</span>
+          <span class="font-bold text-[#222222]">EL<%= order._id.toString().slice(-8).toUpperCase() %></span>
+        </div>
+        <div class="flex justify-between items-center text-stone-600">
+          <span>Delivery Mode:</span>
+          <span class="font-bold text-[#222222]">Express Delivery</span>
+        </div>
+        <div class="flex justify-between items-center text-stone-600">
+          <span>Current Location:</span>
+          <span class="font-bold text-[#222222]">Local Distribution Center</span>
+        </div>
+      </div>
+    </section>
+  </div>
+  <!-- END: AddressAndDeliveryInfoSection -->
+
+  <!-- BEGIN: PriceSummarySection -->
+  <section class="bg-white rounded-xl p-6 mb-8 shadow-sm border border-stone-100" data-purpose="price-summary">
+    <h2 class="text-sm font-bold text-[#222222] mb-4">Price Summary</h2>
+    <div class="text-xs space-y-2.5 pb-4 border-b border-stone-100">
+      <div class="flex justify-between items-center text-stone-600">
+        <span>Subtotal:</span>
+        <span class="font-semibold text-[#222222]">₹<%= subtotalCalculated %></span>
+      </div>
+      <div class="flex justify-between items-center text-stone-600">
+        <span>Shipping Fee:</span>
+        <span class="font-semibold text-[#222222]"><%= deliveryFee === 0 ? 'FREE' : '₹' + deliveryFee %></span>
+      </div>
+      <div class="flex justify-between items-center text-stone-600">
+        <span>Tax (18%):</span>
+        <span class="font-semibold text-[#222222]">₹<%= taxAmount %></span>
+      </div>
+    </div>
+    <!-- Total Price -->
+    <div class="flex justify-between items-center pt-3 pb-5">
+      <span class="text-sm font-bold text-[#222222]">Total:</span>
+      <span class="text-base font-bold text-[#C48A54]">₹<%= order.totalAmount %></span>
+    </div>
+    <!-- Payment Method -->
+    <div>
+      <h3 class="text-xs font-bold text-[#222222] mb-2.5">Payment Method</h3>
+      <div class="flex items-center space-x-3 text-xs text-stone-700">
+        <span class="inline-block bg-[#3B2C20] text-white text-[10px] font-black px-2 py-0.5 rounded tracking-tighter">
+          <%= order.paymentMethod %>
+        </span>
+        <span class="font-mono tracking-wider text-[#222222] font-semibold text-xs">
+          <%= order.paymentMethod === 'Razorpay' ? ('ID: ' + (order.razorpayPaymentId || 'Verified Online')) : 'Cash on Delivery' %>
+        </span>
+      </div>
+    </div>
+  </section>
+  <!-- END: PriceSummarySection -->
+
+  <!-- BEGIN: BottomActionButtons -->
+  <div class="flex items-center justify-center space-x-4 pt-2">
+    <button onclick="window.print()" class="px-6 py-2.5 bg-[#222222] hover:bg-black text-white text-xs font-semibold rounded-lg shadow transition-colors" type="button">
+      Download Invoice
+    </button>
+    <% if (order.orderStatus === 'Return Requested') { %>
+      <span class="px-7 py-2.5 bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold rounded-lg">
+        Return In Progress
+      </span>
+    <% } else { %>
+      <a href="/orders/return/<%= order._id %>" class="px-7 py-2.5 bg-transparent hover:bg-stone-200 border border-stone-300 text-[#3B2C20] text-xs font-semibold rounded-lg transition-colors inline-block">
+        Return Order
+      </a>
+    <% } %>
+  </div>
+  <!-- END: BottomActionButtons -->
+</main>
+<!-- END: MainContent -->
+</body>
+</html>

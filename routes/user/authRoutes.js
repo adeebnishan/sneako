@@ -109,9 +109,28 @@ router.post('/wishlist/add', isAuth, wishlistController.addToWishlist);
 router.post('/wishlist/remove', isAuth, wishlistController.removeItem);
 router.post('/wishlist/clear-all', isAuth, wishlistController.clearAll);
 
-// --- CHECKOUT PIPELINE ---
+// --- CHECKOUT & ORDER PIPELINE ---
 router.get('/checkout', isAuth, shopController.loadCheckout);
-// NEW: Route to securely place the order from the checkout form
+router.post('/checkout/apply-coupon', isAuth, shopController.applyCoupon);
+router.post('/checkout/remove-coupon', isAuth, shopController.removeCoupon);
 router.post('/order/place', isAuth, shopController.placeOrder);
+router.post('/order/verify-payment', isAuth, shopController.verifyPayment);
+router.get('/orders', isAuth, shopController.loadUserOrders);
+router.get('/orders/:id', isAuth, shopController.loadOrderDetails);
+
+// --- RETURN ORDER LIFECYCLE ROUTES ---
+router.get('/orders/return/:id', isAuth, shopController.loadReturnOrder);
+router.post('/orders/return/:id', isAuth, shopController.processReturnOrder);
+router.get('/orders/return-success/:id', isAuth, shopController.loadReturnConfirmation);
+router.get('/orders/return-details/:id', isAuth, shopController.loadReturnDetails);
+
+// --- WALLET PIPELINE ROUTES ---
+router.get('/wallet', isAuth, authController.loadWallet);
+router.post('/wallet/add-funds', isAuth, authController.addWalletFunds);
+router.post('/wallet/verify-funds', isAuth, authController.verifyWalletFunds);
+
+// --- ORDER STATUS RESULT VIEWS ---
+router.get('/order/success/:id', isAuth, shopController.loadOrderSuccess);
+router.get('/order/failed/:id', isAuth, shopController.loadOrderFailed);
 
 module.exports = router;

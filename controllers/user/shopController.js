@@ -1,7 +1,10 @@
+const crypto   = require('crypto');
 const Product  = require('../../models/productModel');
 const Category = require('../../models/categoryModel');
 const Cart     = require('../../models/cartModel');
 const Order    = require('../../models/orderModel');
+const User     = require('../../models/userModel');
+const Coupon   = require('../../models/couponModel');
 const Razorpay = require('razorpay');
 
 const MAX_QTY_PER_ITEM = 5;
@@ -349,15 +352,143 @@ exports.loadCheckout = async (req, res) => {
             }
         }
 
-        const addresses = req.user.addresses || [];
-        res.render('user/checkout', { cart, addresses });
+        const user = await User.findById(userId).lean();
+        const addresses = (user && user.addresses) || [];
+        const walletBalance = (user && user.wallet && user.wallet.balance) ? user.wallet.balance : 0;
+        const appliedCoupon = req.session.appliedCoupon || null;
+
+        res.render('user/checkout', { cart, addresses, walletBalance, appliedCoupon });
     } catch (error) {
         console.error("Error loading checkout:", error);
         res.status(500).send("Server Error loading checkout page.");
     }
 };
 
-// ─── PLACE ORDER (WITH VARIANT STOCK DEDUCTION) ───────────────────────────────
+// ─── APPLY COUPON (AJAX) ──────────────────────────────────────────────────────
+exports.applyCoupon = async (req, res) => {
+    try {
+        const { code } = req.body;
+        const userId = req.user._id;
+
+        if (!code || !code.trim()) {
+            return res.status(400).json({ success: false, message: "Please enter a coupon code." });
+        }
+
+        const coupon = await Coupon.findOne({
+            code: code.trim().toUpperCase(),
+            isDeleted: false,
+            isActive: true
+        });
+
+        if (!coupon) {
+            return res.status(400).json({ success: false, message: "Invalid coupon code." });
+        }
+
+        const now = new Date();
+        if (now < new Date(coupon.validFrom)) {
+            return res.status(400).json({ success: false, message: "This coupon is not yet active." });
+        }
+        if (now > new Date(coupon.validTill)) {
+            return res.status(400).json({ success: false, message: "This coupon has expired." });
+        }
+
+        // Check per-user limit
+        const userUsage = coupon.usedUsers.find(u => u.userId.toString() === userId.toString());
+        if (userUsage && userUsage.usageCount >= coupon.userLimit) {
+            return res.status(400).json({ success: false, message: "You have reached the usage limit for this coupon." });
+        }
+
+        // Cart subtotal
+        const cart = await Cart.findOne({ userId }).populate('items.productId');
+        if (!cart || cart.items.length === 0) {
+            return res.status(400).json({ success: false, message: "Your cart is empty." });
+        }
+
+        let subtotal = 0;
+        for (let item of cart.items) {
+            if (item.productId) {
+                const { price } = getVariantDetails(item.productId, item.size);
+                subtotal += price * item.quantity;
+            }
+        }
+
+        if (subtotal < coupon.minCartAmount) {
+            return res.status(400).json({ 
+                success: false, 
+                message: `Minimum order amount to apply this coupon is ₹${coupon.minCartAmount}.` 
+            });
+        }
+
+        // Calculate discount
+        let discount = 0;
+        if (coupon.discountType === 'Percentage') {
+            discount = Math.round((subtotal * coupon.discountValue) / 100);
+            if (coupon.maxDiscountAmount && discount > coupon.maxDiscountAmount) {
+                discount = coupon.maxDiscountAmount;
+            }
+        } else {
+            discount = coupon.discountValue;
+        }
+
+        discount = Math.min(discount, subtotal);
+
+        req.session.appliedCoupon = {
+            code: coupon.code,
+            couponId: coupon._id,
+            discount: discount
+        };
+
+        const deliveryFee = subtotal > 5000 || subtotal === 0 ? 0 : 150;
+        const tax = Math.round(subtotal * 0.18);
+        const finalTotal = Math.max(0, subtotal + deliveryFee + tax - discount);
+
+        return res.status(200).json({
+            success: true,
+            message: `Coupon "${coupon.code}" applied! You saved ₹${discount}.`,
+            discount,
+            finalTotal,
+            code: coupon.code
+        });
+
+    } catch (error) {
+        console.error("Apply Coupon Error:", error);
+        return res.status(500).json({ success: false, message: "Server error while applying coupon." });
+    }
+};
+
+// ─── REMOVE COUPON (AJAX) ─────────────────────────────────────────────────────
+exports.removeCoupon = async (req, res) => {
+    try {
+        const userId = req.user._id;
+        delete req.session.appliedCoupon;
+
+        const cart = await Cart.findOne({ userId }).populate('items.productId');
+        let subtotal = 0;
+        if (cart) {
+            for (let item of cart.items) {
+                if (item.productId) {
+                    const { price } = getVariantDetails(item.productId, item.size);
+                    subtotal += price * item.quantity;
+                }
+            }
+        }
+
+        const deliveryFee = subtotal > 5000 || subtotal === 0 ? 0 : 150;
+        const tax = Math.round(subtotal * 0.18);
+        const finalTotal = subtotal + deliveryFee + tax;
+
+        return res.status(200).json({
+            success: true,
+            message: "Coupon removed.",
+            finalTotal
+        });
+    } catch (error) {
+        console.error("Remove Coupon Error:", error);
+        return res.status(500).json({ success: false, message: "Server error removing coupon." });
+    }
+};
+
+// ─── PLACE ORDER (INITIATE COD, WALLET OR RAZORPAY) ──────────────────────────
 exports.placeOrder = async (req, res) => {
     try {
         const userId = req.user._id;
@@ -368,7 +499,8 @@ exports.placeOrder = async (req, res) => {
             return res.status(400).json({ success: false, message: "Your cart is empty!" });
         }
 
-        const address = req.user.addresses.find(addr => addr._id.toString() === selectedAddress);
+        const user = await User.findById(userId);
+        const address = user.addresses.find(addr => addr._id.toString() === selectedAddress);
         if (!address) {
             return res.status(400).json({ success: false, message: "Invalid delivery address selected." });
         }
@@ -401,8 +533,99 @@ exports.placeOrder = async (req, res) => {
 
         const deliveryFee = subtotal > 5000 ? 0 : 150;
         const tax         = Math.round(subtotal * 0.18);
-        const finalTotal  = subtotal + deliveryFee + tax;
+        
+        // Read applied coupon discount
+        let couponDiscount = 0;
+        let couponCode = null;
+        if (req.session.appliedCoupon) {
+            couponDiscount = Number(req.session.appliedCoupon.discount) || 0;
+            couponCode = req.session.appliedCoupon.code || null;
+        }
 
+        const finalTotal  = Math.max(0, subtotal + deliveryFee + tax - couponDiscount);
+
+        // WALLET PAYMENT PATH
+        if (paymentMethod === 'Wallet') {
+            const currentWalletBal = (user.wallet && user.wallet.balance) ? user.wallet.balance : 0;
+            if (currentWalletBal < finalTotal) {
+                return res.status(400).json({
+                    success: false,
+                    message: `Insufficient Wallet Balance. Your balance is ₹${currentWalletBal.toFixed(2)}, but order total is ₹${finalTotal}.`
+                });
+            }
+
+            // Create completed order
+            const newOrder = new Order({
+                userId,
+                items: orderItems,
+                shippingAddress: {
+                    fullName:     address.fullName,
+                    phone:        address.phone,
+                    addressLine1: address.addressLine1,
+                    addressLine2: address.addressLine2 || '',
+                    city:         address.city,
+                    state:        address.state,
+                    pincode:      address.pincode,
+                    addressType:  address.addressType
+                },
+                paymentMethod: 'Wallet',
+                totalAmount:   finalTotal,
+                couponCode:    couponCode,
+                couponDiscount: couponDiscount,
+                paymentStatus: 'Paid',
+                orderStatus:   'Processing'
+            });
+            await newOrder.save();
+
+            // Deduct from Wallet & log debit transaction
+            user.wallet.balance -= finalTotal;
+            user.wallet.transactions.push({
+                type: 'debit',
+                amount: finalTotal,
+                description: `Order Purchase #${newOrder._id.toString().slice(-6).toUpperCase()}`,
+                status: 'Completed',
+                date: new Date()
+            });
+            await user.save();
+
+            // Deduct product inventory
+            for (let item of cart.items) {
+                await Product.updateOne(
+                    { _id: item.productId._id, "variants.size": Number(item.size) },
+                    {
+                        $inc: {
+                            stock: -item.quantity,
+                            "variants.$.stock": -item.quantity
+                        }
+                    }
+                );
+            }
+
+            // Record Coupon Usage & clear coupon from session
+            if (couponCode) {
+                await Coupon.findOneAndUpdate(
+                    { code: couponCode, "usedUsers.userId": userId },
+                    { $inc: { "usedUsers.$.usageCount": 1 } }
+                );
+                await Coupon.findOneAndUpdate(
+                    { code: couponCode, "usedUsers.userId": { $ne: userId } },
+                    { $push: { usedUsers: { userId, usageCount: 1 } } }
+                );
+                delete req.session.appliedCoupon;
+            }
+
+            // Clear user's cart
+            await Cart.findOneAndDelete({ userId });
+
+            return res.status(200).json({ 
+                success: true, 
+                method: 'Wallet', 
+                orderId: newOrder._id,
+                message: "Order placed using Wallet balance successfully!" 
+            });
+        }
+
+        // COD OR RAZORPAY PATH
         const newOrder = new Order({
             userId,
             items: orderItems,
@@ -418,6 +641,8 @@ exports.placeOrder = async (req, res) => {
             },
             paymentMethod,
             totalAmount:   finalTotal,
+            couponCode:    couponCode,
+            couponDiscount: couponDiscount,
             paymentStatus: 'Pending'
         });
 
@@ -433,14 +658,15 @@ exports.placeOrder = async (req, res) => {
             await newOrder.save();
 
             return res.status(200).json({
-                success: true,
-                method:  'Razorpay',
-                order:   razorpayOrder,
-                key_id:  process.env.RAZORPAY_KEY_ID || 'rzp_test_dummy_key'
+                success:     true,
+                method:      'Razorpay',
+                order:       razorpayOrder,
+                order_db_id: newOrder._id,
+                key_id:      process.env.RAZORPAY_KEY_ID || 'rzp_test_dummy_key'
             });
         }
 
-        // Deduct overall stock and specific variant stock
+        // COD Path: Deduct overall stock and specific variant stock
         for (let item of cart.items) {
             await Product.updateOne(
                 { _id: item.productId._id, "variants.size": Number(item.size) },
@@ -453,12 +679,277 @@ exports.placeOrder = async (req, res) => {
             );
         }
 
+        // Record Coupon Usage & clear coupon from session
+        if (couponCode) {
+            await Coupon.findOneAndUpdate(
+                { code: couponCode, "usedUsers.userId": userId },
+                { $inc: { "usedUsers.$.usageCount": 1 } }
+            );
+            await Coupon.findOneAndUpdate(
+                { code: couponCode, "usedUsers.userId": { $ne: userId } },
+                { $push: { usedUsers: { userId, usageCount: 1 } } }
+            );
+            delete req.session.appliedCoupon;
+        }
+
         await Cart.findOneAndDelete({ userId });
 
-        return res.status(200).json({ success: true, method: 'COD', message: "Order placed successfully!" });
+        return res.status(200).json({ 
+            success: true, 
+            method: 'COD', 
+            orderId: newOrder._id,
+            message: "Order placed successfully!" 
+        });
 
     } catch (error) {
         console.error("Order Placement Error:", error);
         res.status(500).json({ success: false, message: "A server error occurred while processing your order." });
+    }
+};
+
+// ─── VERIFY RAZORPAY PAYMENT (HMAC-SHA256) ────────────────────────────────────
+exports.verifyPayment = async (req, res) => {
+    try {
+        const userId = req.user._id;
+        const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+
+        const secret = process.env.RAZORPAY_KEY_SECRET || 'dummy_secret';
+
+        const generatedSignature = crypto
+            .createHmac('sha256', secret)
+            .update(razorpay_order_id + '|' + razorpay_payment_id)
+            .digest('hex');
+
+        if (generatedSignature !== razorpay_signature) {
+            return res.status(400).json({ 
+                success: false, 
+                message: 'Payment verification failed: Signature mismatch.' 
+            });
+        }
+
+        let order = await Order.findOne({ razorpayOrderId: razorpay_order_id });
+        if (!order && userId) {
+            order = await Order.findOne({ userId, paymentMethod: 'Razorpay', paymentStatus: 'Pending' }).sort({ createdAt: -1 });
+        }
+
+        if (order) {
+            order.paymentStatus = 'Paid';
+            order.razorpayPaymentId = razorpay_payment_id;
+            order.razorpayOrderId = razorpay_order_id;
+            await order.save();
+
+            // Record Coupon Usage for Razorpay order
+            if (order.couponCode) {
+                await Coupon.findOneAndUpdate(
+                    { code: order.couponCode, "usedUsers.userId": userId },
+                    { $inc: { "usedUsers.$.usageCount": 1 } }
+                );
+                await Coupon.findOneAndUpdate(
+                    { code: order.couponCode, "usedUsers.userId": { $ne: userId } },
+                    { $push: { usedUsers: { userId, usageCount: 1 } } }
+                );
+            }
+        }
+
+        delete req.session.appliedCoupon;
+
+        const cart = await Cart.findOne({ userId });
+        if (cart && cart.items.length > 0) {
+            for (let item of cart.items) {
+                if (!item.productId) continue;
+                try {
+                    await Product.updateOne(
+                        { _id: item.productId, "variants.size": Number(item.size) },
+                        {
+                            $inc: {
+                                stock: -item.quantity,
+                                "variants.$.stock": -item.quantity
+                            }
+                        }
+                    );
+                } catch (stockErr) {
+                    await Product.findByIdAndUpdate(item.productId, {
+                        $inc: { stock: -item.quantity }
+                    });
+                }
+            }
+        }
+
+        await Cart.findOneAndDelete({ userId });
+
+        return res.status(200).json({ 
+            success: true, 
+            orderId: order ? order._id : null,
+            message: 'Payment verified and order placed successfully!' 
+        });
+
+    } catch (error) {
+        console.error("Payment Verification Error:", error);
+        return res.status(500).json({ 
+            success: false, 
+            message: 'Server error verifying your transaction.' 
+        });
+    }
+};
+
+// ─── LOAD USER ORDERS ─────────────────────────────────────────────────────────
+exports.loadUserOrders = async (req, res) => {
+    try {
+        const userId = req.user._id;
+        const orders = await Order.find({ userId })
+            .populate('items.productId')
+            .sort({ createdAt: -1 })
+            .lean();
+
+        res.render('user/orders', { orders, user: req.user });
+    } catch (error) {
+        console.error("Error loading user orders:", error);
+        res.status(500).send("Server Error loading your orders.");
+    }
+};
+
+// ─── LOAD ORDER DETAILS ───────────────────────────────────────────────────────
+exports.loadOrderDetails = async (req, res) => {
+    try {
+        const orderId = req.params.id;
+        const order = await Order.findOne({ _id: orderId, userId: req.user._id })
+            .populate('items.productId')
+            .lean();
+
+        if (!order) {
+            return res.redirect('/orders');
+        }
+
+        res.render('user/orderDetails', { order, user: req.user });
+    } catch (error) {
+        console.error("Error loading order details view:", error);
+        res.status(500).redirect('/orders');
+    }
+};
+
+// ─── LOAD RETURN ORDER PAGE ───────────────────────────────────────────────────
+exports.loadReturnOrder = async (req, res) => {
+    try {
+        const orderId = req.params.id;
+        const order = await Order.findOne({ _id: orderId, userId: req.user._id })
+            .populate('items.productId')
+            .lean();
+
+        if (!order) {
+            return res.redirect('/orders');
+        }
+
+        res.render('user/returnOrder', { order, user: req.user });
+    } catch (error) {
+        console.error("Error loading return order page:", error);
+        res.status(500).redirect('/orders');
+    }
+};
+
+// ─── PROCESS RETURN ORDER REQUEST ─────────────────────────────────────────────
+exports.processReturnOrder = async (req, res) => {
+    try {
+        const orderId = req.params.id;
+        const { return_reason, additional_comments, pickup_address, pickup_date, refund_mode } = req.body;
+
+        const order = await Order.findOne({ _id: orderId, userId: req.user._id });
+        if (!order) {
+            return res.status(404).redirect('/orders');
+        }
+
+        order.orderStatus = 'Return Requested';
+        order.returnDetails = {
+            reason: return_reason,
+            comments: additional_comments || '',
+            pickupAddress: pickup_address,
+            pickupDate: pickup_date ? new Date(pickup_date) : new Date(),
+            refundMode: refund_mode
+        };
+
+        await order.save();
+        res.redirect(`/orders/return-success/${orderId}`);
+    } catch (error) {
+        console.error("Error processing return order:", error);
+        res.status(500).redirect(`/orders/${req.params.id}`);
+    }
+};
+
+// ─── LOAD RETURN CONFIRMATION ─────────────────────────────────────────────────
+exports.loadReturnConfirmation = async (req, res) => {
+    try {
+        const orderId = req.params.id;
+        const order = await Order.findOne({ _id: orderId, userId: req.user._id })
+            .populate('items.productId')
+            .lean();
+
+        if (!order) {
+            return res.redirect('/orders');
+        }
+
+        res.render('user/returnConfirmation', { order, user: req.user });
+    } catch (error) {
+        console.error("Error loading return confirmation:", error);
+        res.status(500).redirect('/orders');
+    }
+};
+
+// ─── LOAD RETURN DETAILS ──────────────────────────────────────────────────────
+exports.loadReturnDetails = async (req, res) => {
+    try {
+        const orderId = req.params.id;
+        const order = await Order.findOne({ _id: orderId, userId: req.user._id })
+            .populate('items.productId')
+            .lean();
+
+        if (!order) {
+            return res.redirect('/orders');
+        }
+
+        res.render('user/returnDetails', { order, user: req.user });
+    } catch (error) {
+        console.error("Error loading return details:", error);
+        res.status(500).redirect('/orders');
+    }
+};
+
+// ─── LOAD ORDER SUCCESS ───────────────────────────────────────────────────────
+exports.loadOrderSuccess = async (req, res) => {
+    try {
+        const orderId = req.params.id;
+        const order = await Order.findOne({ _id: orderId, userId: req.user._id })
+            .populate('items.productId')
+            .lean();
+
+        if (!order) {
+            return res.redirect('/orders');
+        }
+
+        res.render('user/orderSuccess', { order });
+    } catch (error) {
+        console.error("Error loading order success view:", error);
+        res.status(500).redirect('/orders');
+    }
+};
+
+// ─── LOAD ORDER FAILED ────────────────────────────────────────────────────────
+exports.loadOrderFailed = async (req, res) => {
+    try {
+        const orderId = req.params.id;
+        const order = await Order.findOne({ _id: orderId, userId: req.user._id })
+            .populate('items.productId');
+
+        if (!order) {
+            return res.redirect('/checkout');
+        }
+
+        if (order.paymentStatus === 'Pending' && order.paymentMethod === 'Razorpay') {
+            order.paymentStatus = 'Failed';
+            await order.save();
+        }
+
+        res.render('user/orderFailed', { order });
+    } catch (error) {
+        console.error("Error loading order failed view:", error);
+        res.status(500).redirect('/checkout');
     }
 };

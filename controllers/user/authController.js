@@ -1,6 +1,13 @@
 const User = require('../../models/userModel');
 const bcrypt = require('bcryptjs');
 const nodemailer = require('nodemailer');
+const crypto = require('crypto');
+const Razorpay = require('razorpay');
+
+const razorpayInstance = new Razorpay({
+    key_id: process.env.RAZORPAY_KEY_ID || 'rzp_test_dummy_key',
+    key_secret: process.env.RAZORPAY_KEY_SECRET || 'dummy_secret'
+});
 
 const transporter = nodemailer.createTransport({
     host: 'smtp.gmail.com',
@@ -11,6 +18,11 @@ const transporter = nodemailer.createTransport({
         pass: process.env.EMAIL_PASS 
     }
 });
+
+// Helper: Generate a unique referral code for a new user
+function generateReferralCode() {
+    return 'SNK-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+}
 
 // --- SIGNUP LOGIC ---
 exports.registerUser = async (req, res) => {
@@ -23,9 +35,17 @@ exports.registerUser = async (req, res) => {
         const existingUser = await User.findOne({ email });
         if (existingUser) return res.render('user/signup', { error: "This email is already registered." });
 
+        // Optional check if referral code was entered
+        if (referralCode && referralCode.trim()) {
+            const referrer = await User.findOne({ referralCode: referralCode.trim() });
+            if (!referrer) {
+                return res.render('user/signup', { error: "Invalid referral code entered." });
+            }
+        }
+
         const otp = Math.floor(1000 + Math.random() * 9000).toString();
         console.log("👉 CRITICAL: CURRENT REGISTERING OTP IS:", otp);
-        req.session.tempUserData = { fullName, email, password, referralCode };
+        req.session.tempUserData = { fullName, email, password, referralCode: referralCode ? referralCode.trim() : null };
         req.session.otp = otp;
         req.session.otpExpiry = Date.now() + 60000; 
 
@@ -48,7 +68,6 @@ exports.verifyOTP = async (req, res) => {
         const submittedOtp = otp1 + otp2 + otp3 + otp4;
         const currentTime = Date.now();
 
-        // GRAB EMAIL SO THE UI DOESN'T BREAK ON ERROR
         let email = "";
         if (req.session.tempUserData) email = req.session.tempUserData.email;
         else if (req.session.tempUpdateData) email = req.session.tempUpdateData.email;
@@ -85,7 +104,63 @@ exports.verifyOTP = async (req, res) => {
             if (req.session.tempUserData) {
                 const { fullName, email, password, referralCode } = req.session.tempUserData;
                 const hashedPassword = await bcrypt.hash(password, 10);
-                const newUser = await User.create({ fullName, email, password: hashedPassword, referralCode });
+                
+                // 1. Generate unique referral code for the new account
+                let myReferralCode = generateReferralCode();
+                let isUnique = false;
+                while (!isUnique) {
+                    const existingCode = await User.findOne({ referralCode: myReferralCode });
+                    if (!existingCode) isUnique = true;
+                    else myReferralCode = generateReferralCode();
+                }
+
+                // Initial wallet state
+                let initialBalance = 0;
+                let initialTransactions = [];
+
+                // 2. Check if signed up via someone else's referral code
+                let referrer = null;
+                if (referralCode) {
+                    referrer = await User.findOne({ referralCode });
+                }
+
+                if (referrer) {
+                    // Reward for new user: ₹1000
+                    initialBalance = 1000;
+                    initialTransactions.push({
+                        type: 'credit',
+                        amount: 1000,
+                        description: 'Referral Welcome Bonus',
+                        status: 'Completed',
+                        date: new Date()
+                    });
+
+                    // Reward for existing referrer: ₹1000
+                    if (!referrer.wallet) {
+                        referrer.wallet = { balance: 0, transactions: [] };
+                    }
+                    referrer.wallet.balance += 1000;
+                    referrer.wallet.transactions.push({
+                        type: 'credit',
+                        amount: 1000,
+                        description: `Referral Bonus - Invited ${fullName}`,
+                        status: 'Completed',
+                        date: new Date()
+                    });
+                    await referrer.save();
+                }
+
+                const newUser = await User.create({
+                    fullName,
+                    email,
+                    password: hashedPassword,
+                    referralCode: myReferralCode,
+                    wallet: {
+                        balance: initialBalance,
+                        transactions: initialTransactions
+                    }
+                });
+
                 req.session.otp = null;
                 req.session.tempUserData = null;
                 
@@ -102,6 +177,7 @@ exports.verifyOTP = async (req, res) => {
             res.render('user/otp', { error: "Invalid OTP", email: email, timeLeft: remainingTime });
         }
     } catch (error) {
+        console.error("OTP Verification Error:", error);
         res.status(500).send("Error verifying OTP.");
     }
 };
@@ -251,7 +327,7 @@ exports.changePassword = async (req, res) => {
     }
 }; 
 
-/// --- ADDRESS MANAGEMENT ---
+// --- ADDRESS MANAGEMENT ---
 const validateAddressData = (data) => {
     const nameRegex = /^[A-Za-z\s]{3,50}$/; 
     let cleanPhone = data.phone.trim().replace('+91', '').replace(/\s/g, '');
@@ -299,7 +375,6 @@ exports.addAddress = async (req, res) => {
         
         const validationError = validateAddressData(req.body);
         if (validationError) {
-            
             return res.render('user/addAddress', { user: req.user, error: validationError });
         }
 
@@ -321,7 +396,6 @@ exports.loadEditAddress = async (req, res) => {
         const user = await User.findById(req.user._id).lean();
         const address = user.addresses.find(addr => addr._id.toString() === req.params.id);
         if (!address) return res.redirect('/address');
-        // FIXED: Changed 'editAddress' to 'user/editAddress'
         res.render('user/editAddress', { user, address });
     } catch (error) {
         res.redirect('/address');
@@ -336,7 +410,6 @@ exports.editAddress = async (req, res) => {
         if (validationError) {
             const user = await User.findById(req.user._id).lean();
             const address = user.addresses.find(addr => addr._id.toString() === req.params.id);
-            // FIXED: Changed 'editAddress' to 'user/editAddress'
             return res.render('user/editAddress', { user, address, error: validationError });
         }
 
@@ -369,6 +442,7 @@ exports.deleteAddress = async (req, res) => {
         res.status(500).json({ success: false });
     }
 };
+
 // --- FORGOT PASSWORD LOGIC ---
 exports.loadForgotPassword = (req, res) => {
     res.render('user/forgotPassword', { error: null });
@@ -409,7 +483,6 @@ exports.sendForgotOTP = async (req, res) => {
 exports.loadForgotOTP = (req, res) => {
     if (!req.session.resetPasswordAuth) return res.redirect('/forgot-password');
     
-    // Calculate how much time is left on the OTP
     let remainingTime = 0;
     if (req.session.otpExpiry) {
         remainingTime = Math.max(0, Math.floor((req.session.otpExpiry - Date.now()) / 1000));
@@ -433,8 +506,6 @@ exports.verifyForgotOTP = (req, res) => {
         req.session.resetPasswordAuth.verified = true;
         res.redirect('/reset-password');
     } else {
-        // FIXED: Dynamically calculate time remaining so the countdown timer 
-        // doesn't break or reset on an invalid submission attempt!
         let remainingTime = 0;
         if (req.session.otpExpiry) {
             remainingTime = Math.max(0, Math.floor((req.session.otpExpiry - currentTime) / 1000));
@@ -443,7 +514,7 @@ exports.verifyForgotOTP = (req, res) => {
         res.render('user/forgotOTP', { 
             email: sessionData.email, 
             error: "Invalid or expired OTP. Please try again.",
-            timeLeft: remainingTime // Added this to prevent EJS view errors
+            timeLeft: remainingTime 
         });
     }
 };
@@ -473,5 +544,96 @@ exports.resetPassword = async (req, res) => {
     } catch (error) {
         console.error("Reset Password Error:", error);
         res.render('user/resetPassword', { error: "Failed to securely reset password." });
+    }
+};
+
+// ─── WALLET HANDLERS ─────────────────────────────────────────────────────────
+exports.loadWallet = async (req, res) => {
+    try {
+        const user = await User.findById(req.user._id).lean();
+        if (!user) return res.redirect('/login');
+
+        const transactions = (user.wallet && user.wallet.transactions) 
+            ? user.wallet.transactions.sort((a, b) => new Date(b.date) - new Date(a.date))
+            : [];
+
+        const balance = (user.wallet && user.wallet.balance) ? user.wallet.balance : 0;
+
+        res.render('user/wallet', { 
+            user, 
+            balance, 
+            transactions,
+            key_id: process.env.RAZORPAY_KEY_ID || 'rzp_test_dummy_key'
+        });
+    } catch (error) {
+        console.error("Error loading wallet:", error);
+        res.status(500).redirect('/profile');
+    }
+};
+
+exports.addWalletFunds = async (req, res) => {
+    try {
+        const amount = Number(req.body.amount);
+        if (!amount || amount < 10) {
+            return res.status(400).json({ success: false, message: 'Minimum deposit is ₹10.' });
+        }
+
+        const razorpayOrder = await razorpayInstance.orders.create({
+            amount: amount * 100,
+            currency: 'INR',
+            receipt: `w_topup_${Date.now()}`
+        });
+
+        res.status(200).json({
+            success: true,
+            order: razorpayOrder,
+            amount: amount,
+            key_id: process.env.RAZORPAY_KEY_ID || 'rzp_test_dummy_key'
+        });
+    } catch (error) {
+        console.error("Wallet Add Funds Error:", error);
+        res.status(500).json({ success: false, message: 'Failed to initiate fund deposit.' });
+    }
+};
+
+exports.verifyWalletFunds = async (req, res) => {
+    try {
+        const { razorpay_order_id, razorpay_payment_id, razorpay_signature, amount } = req.body;
+        const secret = process.env.RAZORPAY_KEY_SECRET || 'dummy_secret';
+
+        const generatedSignature = crypto
+            .createHmac('sha256', secret)
+            .update(razorpay_order_id + '|' + razorpay_payment_id)
+            .digest('hex');
+
+        if (generatedSignature !== razorpay_signature) {
+            return res.status(400).json({ success: false, message: 'Payment signature mismatch.' });
+        }
+
+        const depositAmount = Number(amount);
+        const user = await User.findById(req.user._id);
+
+        if (!user.wallet) {
+            user.wallet = { balance: 0, transactions: [] };
+        }
+
+        user.wallet.balance += depositAmount;
+        user.wallet.transactions.push({
+            type: 'credit',
+            amount: depositAmount,
+            description: 'Funds Added',
+            status: 'Completed',
+            date: new Date()
+        });
+
+        await user.save();
+
+        res.status(200).json({ 
+            success: true, 
+            message: `₹${depositAmount} added to your wallet successfully!` 
+        });
+    } catch (error) {
+        console.error("Wallet Verify Error:", error);
+        res.status(500).json({ success: false, message: 'Error crediting your wallet.' });
     }
 };

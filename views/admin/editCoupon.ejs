@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Admin - Edit Coupon</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <style>
+    body { background-color: #fbf9f6; }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-6 text-neutral-800 antialiased font-sans">
+
+  <div class="bg-white w-full max-w-4xl rounded-2xl p-8 sm:p-12 shadow-sm border border-[#ede7dc] relative">
+    
+    <!-- Top Bar: Title & Delete Button -->
+    <div class="flex items-center justify-between mb-8">
+      <div class="w-24"></div>
+      <h1 class="text-2xl font-bold text-[#443322] text-center">Edit Coupon</h1>
+      <button onclick="openDeleteModal()" type="button" class="bg-[#d94141] hover:bg-[#c33131] text-white text-xs font-semibold px-5 py-2.5 rounded-lg transition shadow-sm">
+        Delete coupen
+      </button>
+    </div>
+
+    <% if (error) { %>
+      <div class="mb-6 p-3 bg-red-50 text-red-700 text-xs rounded-lg border border-red-200">
+        <%= error %>
+      </div>
+    <% } %>
+
+    <form action="/admin/coupons/edit/<%= coupon._id %>" method="POST" class="space-y-7">
+      
+      <!-- Row 1: Name & Code -->
+      <div class="grid sm:grid-cols-2 gap-8">
+        <div>
+          <label class="block text-xs font-semibold text-neutral-800 mb-2">Coupon Name</label>
+          <input type="text" name="name" value="<%= coupon.name %>" required class="w-full bg-[#fcfbfa] border-0 border-b border-neutral-300 px-1 py-2.5 text-xs text-neutral-800 focus:ring-0 focus:border-[#443322]"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-neutral-800 mb-2">Coupon Code</label>
+          <input type="text" name="code" value="<%= coupon.code %>" required class="w-full bg-[#fcfbfa] border-0 border-b border-neutral-300 px-1 py-2.5 text-xs text-neutral-800 focus:ring-0 focus:border-[#443322] uppercase"/>
+        </div>
+      </div>
+
+      <!-- Row 2: Discount Type & Discount Value -->
+      <div class="grid sm:grid-cols-2 gap-8">
+        <div>
+          <label class="block text-xs font-semibold text-neutral-800 mb-2">Discount Type</label>
+          <select name="discountType" class="w-full bg-[#fcfbfa] border-0 border-b border-neutral-300 px-1 py-2.5 text-xs text-neutral-800 focus:ring-0 focus:border-[#443322]">
+            <option value="Percentage" <%= coupon.discountType === 'Percentage' ? 'selected' : '' %>>Percentage</option>
+            <option value="Fixed" <%= coupon.discountType === 'Fixed' ? 'selected' : '' %>>Fixed Amount (₹)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-neutral-800 mb-2">Discount Value</label>
+          <input type="number" step="0.01" name="discountValue" value="<%= coupon.discountValue %>" required class="w-full bg-[#fcfbfa] border-0 border-b border-neutral-300 px-1 py-2.5 text-xs text-neutral-800 focus:ring-0 focus:border-[#443322]"/>
+        </div>
+      </div>
+
+      <!-- Row 3: Valid From & Valid Till -->
+      <div class="grid sm:grid-cols-2 gap-8">
+        <div>
+          <label class="block text-xs font-semibold text-neutral-800 mb-2">Valid From</label>
+          <input type="date" name="validFrom" value="<%= new Date(coupon.validFrom).toISOString().split('T')[0] %>" required class="w-full bg-[#fcfbfa] border-0 border-b border-neutral-300 px-1 py-2.5 text-xs text-neutral-800 focus:ring-0 focus:border-[#443322]"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-neutral-800 mb-2">Valid Till</label>
+          <input type="date" name="validTill" value="<%= new Date(coupon.validTill).toISOString().split('T')[0] %>" required class="w-full bg-[#fcfbfa] border-0 border-b border-neutral-300 px-1 py-2.5 text-xs text-neutral-800 focus:ring-0 focus:border-[#443322]"/>
+        </div>
+      </div>
+
+      <!-- Row 4: Min Cart Amount & User Limit -->
+      <div class="grid sm:grid-cols-2 gap-8">
+        <div>
+          <label class="block text-xs font-semibold text-neutral-800 mb-2">Min Cart Amount (₹)</label>
+          <input type="number" name="minCartAmount" value="<%= coupon.minCartAmount %>" class="w-full bg-[#fcfbfa] border-0 border-b border-neutral-300 px-1 py-2.5 text-xs text-neutral-800 focus:ring-0 focus:border-[#443322]"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-neutral-800 mb-2">User Limit</label>
+          <input type="number" name="userLimit" value="<%= coupon.userLimit %>" class="w-full bg-[#fcfbfa] border-0 border-b border-neutral-300 px-1 py-2.5 text-xs text-neutral-800 focus:ring-0 focus:border-[#443322]"/>
+        </div>
+      </div>
+
+      <!-- Row 5: Max Discount Amount -->
+      <div class="sm:w-1/2 pr-0 sm:pr-4">
+        <label class="block text-xs font-semibold text-neutral-800 mb-2">max discount amount</label>
+        <input type="number" name="maxDiscountAmount" value="<%= coupon.maxDiscountAmount || '' %>" class="w-full bg-[#fcfbfa] border-0 border-b border-neutral-300 px-1 py-2.5 text-xs text-neutral-800 focus:ring-0 focus:border-[#443322]"/>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center justify-end gap-4 pt-6">
+        <a href="/admin/coupons" class="bg-[#484848] hover:bg-[#383838] text-white text-xs font-medium px-8 py-3 rounded-lg transition">
+          Cancel
+        </a>
+        <button type="submit" class="bg-[#c39b5b] hover:bg-[#b58b4b] text-white text-xs font-medium px-8 py-3 rounded-lg transition shadow-sm">
+          Save Changes
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/60 backdrop-blur-[2px] px-4">
+    <div class="bg-[#f5ecdd] w-full max-w-sm rounded-2xl p-8 shadow-2xl border border-stone-200 text-center">
+      <p class="text-sm font-bold text-neutral-800 mb-6">Are you want to delete ?</p>
+      
+      <div class="flex items-center justify-center gap-4">
+        <button onclick="closeDeleteModal()" type="button" class="w-24 py-2.5 bg-[#20bf6b] hover:bg-[#1caa5e] text-white text-xs font-semibold rounded-lg transition">
+          No
+        </button>
+
+        <form action="/admin/coupons/delete/<%= coupon._id %>" method="POST">
+          <button type="submit" class="w-24 py-2.5 bg-[#eb3b3b] hover:bg-[#d82a2a] text-white text-xs font-semibold rounded-lg transition">
+            Yes
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openDeleteModal() {
+      document.getElementById('deleteModal').classList.remove('hidden');
+    }
+    function closeDeleteModal() {
+      document.getElementById('deleteModal').classList.add('hidden');
+    }
+  </script>
+
+</body>
+</html>

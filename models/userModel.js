@@ -1,5 +1,30 @@
 const mongoose = require('mongoose');
 
+const transactionSchema = new mongoose.Schema({
+    type: { 
+        type: String, 
+        enum: ['credit', 'debit'], 
+        required: true 
+    },
+    amount: { 
+        type: Number, 
+        required: true 
+    },
+    description: { 
+        type: String, 
+        required: true 
+    },
+    status: { 
+        type: String, 
+        enum: ['Completed', 'Pending', 'Failed'], 
+        default: 'Completed' 
+    },
+    date: { 
+        type: Date, 
+        default: Date.now 
+    }
+});
+
 const userSchema = new mongoose.Schema({
     fullName:   { type: String, required: true },
     email:      { type: String, required: true, unique: true },
@@ -8,8 +33,6 @@ const userSchema = new mongoose.Schema({
     googleId:   { type: String, default: null },
     profileImage: { type: String, default: null },
     
-    
-    //  FIXED: Renamed to 'addresses' and defined the strict structure
     addresses: [{
         fullName: { type: String, required: true },
         phone: { type: String, required: true },
@@ -29,7 +52,7 @@ const userSchema = new mongoose.Schema({
     lastLogin:  { type: Date, default: null },
     wallet: {
         balance: { type: Number, default: 0 },
-        transactions: { type: Array, default: [] }
+        transactions: [transactionSchema]
     }
 }, { timestamps: true }); 
 

@@ -1,5 +1,19 @@
+const crypto = require('crypto');
+const Razorpay = require('razorpay');
 const Order = require('../../models/orderModel');
 const Product = require('../../models/productModel');
+let Cart;
+try {
+  Cart = require('../../models/cartModel');
+} catch (e) {
+  // Fallback if Cart model is named differently
+}
+
+// Initialize Razorpay Instance
+const razorpayInstance = new Razorpay({
+  key_id: process.env.RAZORPAY_KEY_ID,
+  key_secret: process.env.RAZORPAY_KEY_SECRET
+});
 
 // 1. GET Orders List (with Search, Status, Payment, Date Filter & Pagination)
 exports.loadOrders = async (req, res) => {
@@ -168,5 +182,92 @@ exports.exportOrdersCSV = async (req, res) => {
   } catch (error) {
     console.error('Error exporting orders CSV:', error);
     res.status(500).send('Error generating CSV');
+  }
+};
+
+// 5. POST Create Razorpay Order (Paise conversion)
+exports.createRazorpayOrder = async (req, res) => {
+  try {
+    const { amount } = req.body;
+    if (!amount || Number(amount) <= 0) {
+      return res.status(400).json({ success: false, message: 'Invalid amount provided' });
+    }
+
+    const options = {
+      amount: Math.round(Number(amount) * 100), // convert to paise
+      currency: 'INR',
+      receipt: `rcpt_${Date.now()}`
+    };
+
+    const rzpOrder = await razorpayInstance.orders.create(options);
+
+    return res.status(200).json({
+      success: true,
+      orderId: rzpOrder.id,
+      amount: rzpOrder.amount,
+      keyId: process.env.RAZORPAY_KEY_ID
+    });
+  } catch (error) {
+    console.error('Error creating Razorpay order:', error);
+    return res.status(500).json({ success: false, message: 'Razorpay initialization failed' });
+  }
+};
+
+// 6. POST Verify Payment Signature and Place Order
+exports.verifyPayment = async (req, res) => {
+  try {
+    const {
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+      shippingAddress,
+      items,
+      totalAmount
+    } = req.body;
+
+    // Verify HMAC SHA256 Signature
+    const hmac = crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET);
+    hmac.update(`${razorpay_order_id}|${razorpay_payment_id}`);
+    const generatedSignature = hmac.digest('hex');
+
+    if (generatedSignature !== razorpay_signature) {
+      return res.status(400).json({ success: false, message: 'Payment verification failed: Invalid signature' });
+    }
+
+    const userId = req.user ? req.user._id : (req.session?.user?._id || null);
+
+    // Save order
+    const newOrder = new Order({
+      userId,
+      items: items || [],
+      totalAmount: Number(totalAmount),
+      shippingAddress,
+      paymentMethod: 'Razorpay',
+      paymentStatus: 'Paid',
+      status: 'Processing',
+      razorpayOrderId: razorpay_order_id,
+      razorpayPaymentId: razorpay_payment_id
+    });
+
+    await newOrder.save();
+
+    // Decrement stock for ordered items
+    if (items && Array.isArray(items)) {
+      for (const item of items) {
+        await Product.findByIdAndUpdate(item.productId, {
+          $inc: { stock: -Number(item.quantity) }
+        });
+      }
+    }
+
+    // Clear cart if Cart model exists and user is identified
+    if (Cart && userId) {
+      await Cart.findOneAndUpdate({ userId }, { $set: { items: [] } });
+    }
+
+    return res.status(200).json({ success: true, orderId: newOrder._id });
+  } catch (error) {
+    console.error('Error verifying payment:', error);
+    return res.status(500).json({ success: false, message: 'Payment processing error' });
   }
 };

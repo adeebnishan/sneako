@@ -7,20 +7,24 @@ const storage = multer.diskStorage({
         cb(null, 'public/uploads/products'); 
     },
     filename: function (req, file, cb) {
-        cb(null, Date.now() + '-' + file.originalname);
+        // Sanitize filename to prevent directory traversal or malformed names
+        const cleanName = file.originalname.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9.-]/g, '');
+        cb(null, Date.now() + '-' + cleanName);
     }
 });
 
-// File filter: Strictly accept images only (jpg, jpeg, png, webp)
+// Strict file filter: Explicit MIME types & extensions
 const fileFilter = (req, file, cb) => {
-    const allowedTypes = /jpeg|jpg|png|webp/;
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = file.mimetype.startsWith('image/');
+    const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+    const allowedExts = /\.(jpe?g|png|webp)$/i;
 
-    if (extname && mimetype) {
-        cb(null, true);
+    const isExtValid = allowedExts.test(path.extname(file.originalname).toLowerCase());
+    const isMimeValid = allowedMimeTypes.includes(file.mimetype);
+
+    if (isExtValid && isMimeValid) {
+        return cb(null, true);
     } else {
-        cb(new Error('Only image files (JPG, JPEG, PNG, WEBP) are allowed!'), false);
+        return cb(new Error('INVALID_FILE_TYPE: Only JPG, JPEG, PNG, and WEBP image files are allowed!'), false);
     }
 };
 
@@ -28,7 +32,9 @@ const fileFilter = (req, file, cb) => {
 const upload = multer({
     storage: storage,
     fileFilter: fileFilter,
-    limits: { fileSize: 5 * 1024 * 1024 } // Strict 5MB size limit per image
+    limits: { 
+        fileSize: 5 * 1024 * 1024 // 5MB per image limit
+    }
 });
 
 module.exports = upload;

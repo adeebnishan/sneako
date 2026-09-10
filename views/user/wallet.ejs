@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>SNEAKO - My Wallet</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <script>
+        tailwind.config = {
+          theme: {
+            extend: {
+              fontFamily: { sans: ['Inter', 'sans-serif'] },
+              colors: {
+                brand: {
+                  brown: '#5b4a3a',
+                  bg: '#f6f4f0',
+                  sidebar: '#1a1a1a',
+                  lightbrown: '#dcc6ab',
+                  inputborder: '#c4aa8b'
+                }
+              }
+            }
+          }
+        }
+    </script>
+    <style>
+        body { background-color: #f6f4f0; }
+        .active-link { background-color: #1a1a1a !important; color: white !important; }
+    </style>
+</head>
+<body class="font-sans text-gray-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-brand-brown text-white py-4 px-8 flex items-center justify-between shadow-md">
+        <div class="flex items-center">
+            <a class="text-2xl font-bold tracking-wider" href="/home">SNEAKO</a>
+        </div>
+        <nav class="hidden md:flex space-x-8 text-sm font-medium opacity-90">
+            <a class="hover:text-white transition" href="/shop?category=men">Men's Collection</a>
+            <a class="hover:text-white transition" href="/shop?category=women">Women's Collection</a>
+            <a class="hover:text-white transition" href="/shop?category=kids">Kids Collection</a>
+        </nav>
+        <div class="flex items-center space-x-6">
+            <div class="flex space-x-4 text-lg opacity-90">
+                <a href="/wishlist" class="hover:text-white transition"><i class="far fa-heart"></i></a>
+                <a href="/cart" class="hover:text-white transition"><i class="fas fa-shopping-cart"></i></a>
+                <a href="/profile" class="text-white"><i class="fas fa-user"></i></a>
+            </div>
+            <a href="/logout" class="bg-brand-lightbrown hover:bg-opacity-90 text-brand-brown font-medium py-2 px-4 rounded-md flex items-center space-x-2 transition text-sm">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow flex justify-center py-10 px-4 md:px-8 max-w-[1400px] mx-auto w-full gap-8">
+        
+        <!-- Sidebar Navigation matching Profile -->
+        <aside class="w-64 bg-white rounded-xl p-4 shadow-sm h-fit sticky top-10 shrink-0">
+            <nav class="space-y-2">
+                <a class="flex items-center space-x-3 text-gray-600 hover:bg-gray-50 py-3 px-4 rounded-lg font-medium transition" href="/profile">
+                    <i class="far fa-user w-5 text-center"></i>
+                    <span>Personal Info</span>
+                </a>
+                <a class="flex items-center space-x-3 text-gray-600 hover:bg-gray-50 py-3 px-4 rounded-lg font-medium transition" href="/orders">
+                    <i class="fas fa-box w-5 text-center"></i>
+                    <span>My Orders</span>
+                </a>
+                <a class="flex items-center space-x-3 text-gray-600 hover:bg-gray-50 py-3 px-4 rounded-lg font-medium transition" href="/address">
+                    <i class="fas fa-map-marker-alt w-5 text-center"></i>
+                    <span>Address</span>
+                </a>
+                <a class="flex items-center space-x-3 active-link py-3 px-4 rounded-lg font-medium transition" href="/wallet">
+                    <i class="fas fa-wallet w-5 text-center"></i>
+                    <span>Wallet</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Wallet Dashboard Panel -->
+        <section class="flex-grow bg-white rounded-xl shadow-sm p-8 max-w-4xl space-y-8">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">My Wallet</h1>
+                <p class="text-xs text-gray-500 mt-1">Manage your SNEAKO balance and transactions</p>
+            </div>
+
+            <!-- Balance Card matching Figma -->
+            <div class="bg-[#FAF7F2] border border-[#EADBCC] rounded-2xl p-7 max-w-sm">
+                <p class="text-xs font-semibold text-gray-500 tracking-wide uppercase">Available Balance</p>
+                <p class="text-4xl font-extrabold text-gray-900 my-3">₹<%= Number(balance).toFixed(2) %></p>
+                <button onclick="openAddFundsModal()" class="bg-[#1a1a1a] hover:bg-black text-white text-xs font-semibold px-6 py-2.5 rounded-lg transition shadow-sm">
+                    Add Funds
+                </button>
+            </div>
+
+            <!-- Transaction History Table matching Figma -->
+            <div>
+                <h2 class="text-lg font-bold text-gray-800 mb-4">Transaction History</h2>
+
+                <% if (transactions && transactions.length > 0) { %>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="border-b border-gray-100 text-gray-400 font-semibold text-xs">
+                                    <th class="pb-3">Date</th>
+                                    <th class="pb-3">Description</th>
+                                    <th class="pb-3">Amount</th>
+                                    <th class="pb-3 text-right">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-50 text-gray-700">
+                                <% transactions.forEach(txn => { %>
+                                    <tr class="hover:bg-gray-50 transition-colors">
+                                        <td class="py-4 whitespace-nowrap text-xs text-gray-500">
+                                            <%= new Date(txn.date).toISOString().split('T')[0] %>
+                                        </td>
+                                        <td class="py-4 font-medium"><%= txn.description %></td>
+                                        <td class="py-4 font-bold <%= txn.type === 'credit' ? 'text-emerald-600' : 'text-rose-600' %>">
+                                            <%= txn.type === 'credit' ? '+' : '-' %>₹<%= txn.amount.toFixed(2) %>
+                                        </td>
+                                        <td class="py-4 text-right whitespace-nowrap">
+                                            <span class="inline-block px-3 py-1 rounded-full text-xs font-medium <%= txn.status === 'Completed' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' %>">
+                                                <%= txn.status %>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                    </div>
+                <% } else { %>
+                    <div class="p-10 text-center border border-dashed border-gray-200 rounded-xl">
+                        <i class="fas fa-receipt text-3xl text-gray-300 mb-2"></i>
+                        <p class="text-xs text-gray-400">No transactions recorded yet.</p>
+                    </div>
+                <% } %>
+            </div>
+        </section>
+    </main>
+
+    <!-- Custom Add Funds Modal matching SNEAKO styling -->
+    <div id="addFundsModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
+        <div class="bg-white w-full max-w-md rounded-2xl p-6 sm:p-8 shadow-2xl border border-stone-100 relative">
+            <button onclick="closeAddFundsModal()" class="absolute right-5 top-5 text-gray-400 hover:text-black transition">
+                <i class="fas fa-times text-lg"></i>
+            </button>
+
+            <h3 class="text-lg font-bold text-gray-900">Add Money to Wallet</h3>
+            <p class="text-xs text-gray-500 mt-1 mb-6">Top up your balance instantly using Razorpay UPI, Cards, or NetBanking.</p>
+
+            <!-- Pre-set Quick Amount Chips -->
+            <div class="grid grid-cols-3 gap-3 mb-5">
+                <button type="button" onclick="setPresetAmount(500)" class="py-2.5 text-xs font-semibold rounded-lg border border-gray-200 hover:border-black hover:bg-gray-50 transition text-gray-800">
+                    + ₹500
+                </button>
+                <button type="button" onclick="setPresetAmount(1000)" class="py-2.5 text-xs font-semibold rounded-lg border border-gray-200 hover:border-black hover:bg-gray-50 transition text-gray-800">
+                    + ₹1,000
+                </button>
+                <button type="button" onclick="setPresetAmount(2000)" class="py-2.5 text-xs font-semibold rounded-lg border border-gray-200 hover:border-black hover:bg-gray-50 transition text-gray-800">
+                    + ₹2,000
+                </button>
+            </div>
+
+            <!-- Amount Input -->
+            <div class="relative mb-6">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-gray-400">₹</span>
+                <input id="depositAmountInput" type="number" min="10" placeholder="Enter amount (min ₹10)" class="w-full pl-9 pr-4 py-3 text-sm bg-gray-50 rounded-xl border border-gray-200 focus:outline-none focus:ring-1 focus:ring-black font-medium text-gray-800 placeholder:text-gray-400"/>
+            </div>
+
+            <!-- Actions -->
+            <div class="space-y-2">
+                <button id="proceedTopupBtn" onclick="initiateDeposit()" class="w-full bg-[#1a1a1a] hover:bg-black text-white text-xs font-semibold py-3.5 rounded-xl transition shadow-sm">
+                    Proceed to Payment
+                </button>
+                <button onclick="closeAddFundsModal()" class="w-full py-2 text-xs text-gray-500 hover:text-black transition">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openAddFundsModal() {
+            document.getElementById('addFundsModal').classList.remove('hidden');
+            document.getElementById('depositAmountInput').focus();
+        }
+
+        function closeAddFundsModal() {
+            document.getElementById('addFundsModal').classList.add('hidden');
+        }
+
+        function setPresetAmount(val) {
+            document.getElementById('depositAmountInput').value = val;
+        }
+
+        async function initiateDeposit() {
+            const input = document.getElementById('depositAmountInput');
+            const amount = Number(input.value);
+            const proceedBtn = document.getElementById('proceedTopupBtn');
+
+            if (!amount || amount < 10) {
+                return Swal.fire('Invalid Amount', 'Please enter a deposit amount of at least ₹10', 'warning');
+            }
+
+            proceedBtn.disabled = true;
+            proceedBtn.innerText = 'Connecting...';
+
+            try {
+                const res = await fetch('/wallet/add-funds', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ amount })
+                });
+                const data = await res.json();
+
+                if (!data.success) {
+                    proceedBtn.disabled = false;
+                    proceedBtn.innerText = 'Proceed to Payment';
+                    return Swal.fire('Error', data.message || 'Unable to start transaction', 'error');
+                }
+
+                closeAddFundsModal();
+                proceedBtn.disabled = false;
+                proceedBtn.innerText = 'Proceed to Payment';
+
+                const options = {
+                    key: data.key_id,
+                    amount: data.order.amount,
+                    currency: 'INR',
+                    name: 'SNEAKO Wallet Top-up',
+                    description: `Add ₹${data.amount} to your wallet`,
+                    order_id: data.order.id,
+                    handler: async function (response) {
+                        const verifyRes = await fetch('/wallet/verify-funds', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                razorpay_order_id: response.razorpay_order_id,
+                                razorpay_payment_id: response.razorpay_payment_id,
+                                razorpay_signature: response.razorpay_signature,
+                                amount: data.amount
+                            })
+                        });
+                        const verifyData = await verifyRes.json();
+                        if (verifyData.success) {
+                            await Swal.fire({
+                                icon: 'success',
+                                title: 'Funds Added',
+                                text: verifyData.message,
+                                confirmButtonColor: '#1a1a1a'
+                            });
+                            window.location.reload();
+                        } else {
+                            Swal.fire('Error', verifyData.message || 'Verification failed', 'error');
+                        }
+                    },
+                    theme: { color: '#5b4a3a' }
+                };
+
+                const rzp = new Razorpay(options);
+                rzp.open();
+            } catch (err) {
+                console.error(err);
+                proceedBtn.disabled = false;
+                proceedBtn.innerText = 'Proceed to Payment';
+                Swal.fire('Error', 'Server connection failure', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Admin - Offers Management</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+  <style>
+    body { background-color: #f2c7c7; }
+    .nav-active { background-color: #f6f2ec; font-weight: 600; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans text-neutral-800 antialiased">
+
+  <!-- Top bar -->
+  <header class="bg-[#caa579] px-8 py-4 flex items-center shadow-sm">
+    <div class="flex items-center gap-2 text-white">
+      <span class="text-xl font-bold tracking-tight">Sneako</span>
+      <span class="text-xl font-bold tracking-tight">Admin</span>
+    </div>
+  </header>
+
+  <div class="flex flex-1">
+    <!-- Sidebar Navigation -->
+    <aside class="w-64 bg-white border-r border-[#eee9e0] p-6 flex flex-col justify-between shrink-0">
+      <nav class="space-y-1.5 text-xs">
+        <a href="/admin/dashboard" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-600 hover:bg-[#f6f2ec] transition">
+          <i class="fa-solid fa-house w-4"></i> Dashboard
+        </a>
+        <a href="/admin/products" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-600 hover:bg-[#f6f2ec] transition">
+          <i class="fa-solid fa-box-archive w-4"></i> Products
+        </a>
+        <a href="/admin/orders" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-600 hover:bg-[#f6f2ec] transition">
+          <i class="fa-solid fa-cube w-4"></i> Orders
+        </a>
+        <a href="/admin/customers" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-600 hover:bg-[#f6f2ec] transition">
+          <i class="fa-solid fa-users w-4"></i> Customers
+        </a>
+        <a href="/admin/analytics" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-600 hover:bg-[#f6f2ec] transition">
+          <i class="fa-solid fa-chart-simple w-4"></i> Analytics
+        </a>
+        <a href="/admin/coupons" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-600 hover:bg-[#f6f2ec] transition">
+          <i class="fa-solid fa-ticket w-4"></i> Coupons
+        </a>
+        <a href="/admin/banner" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-600 hover:bg-[#f6f2ec] transition">
+          <i class="fa-regular fa-image w-4"></i> Banner
+        </a>
+        <a href="/admin/offers" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-900 nav-active transition">
+          <i class="fa-solid fa-tag w-4"></i> Offers
+        </a>
+        <a href="/admin/settings" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-600 hover:bg-[#f6f2ec] transition">
+          <i class="fa-solid fa-gear w-4"></i> Settings
+        </a>
+      </nav>
+
+      <div>
+        <a href="/admin/logout" class="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-[#b7966b] hover:bg-[#a58459] text-white text-xs font-semibold transition">
+          <i class="fa-solid fa-right-from-bracket"></i> Logout
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content Panel -->
+    <main class="flex-1 p-8 lg:p-12 overflow-y-auto">
+      
+      <!-- Top Actions Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        <div>
+          <h1 class="text-3xl font-bold text-neutral-900">Offers Management</h1>
+          <p class="text-xs text-neutral-600 mt-1">Manage active and upcoming promotional offers.</p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <form method="GET" action="/admin/offers" class="flex items-center">
+            <input type="text" name="search" value="<%= search %>" placeholder="Search..." class="hidden"/>
+            <button type="submit" class="bg-[#be9c74] hover:bg-[#b08e67] text-white text-xs font-semibold px-6 py-2.5 rounded-xl transition shadow-sm">
+              Search
+            </button>
+          </form>
+          <button onclick="openAddOfferModal()" class="inline-flex items-center gap-2 bg-[#be9c74] hover:bg-[#b08e67] text-white text-xs font-semibold px-6 py-2.5 rounded-xl transition shadow-sm">
+            <i class="fa-solid fa-plus text-xs"></i> Add New Offer
+          </button>
+        </div>
+      </div>
+
+      <!-- Offers Table Card -->
+      <div class="bg-white rounded-2xl shadow-sm overflow-hidden mb-8 border border-neutral-100">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="text-neutral-900 font-bold border-b border-neutral-100">
+              <th class="py-5 px-6">Offer Title</th>
+              <th class="py-5 px-6">Type</th>
+              <th class="py-5 px-6">Target</th>
+              <th class="py-5 px-6">Discount (%)</th>
+              <th class="py-5 px-6">Start Date</th>
+              <th class="py-5 px-6">End Date</th>
+              <th class="py-5 px-6">Status</th>
+              <th class="py-5 px-6 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-neutral-100 text-neutral-700">
+            <% if (offers && offers.length > 0) { %>
+              <% offers.forEach(o => { %>
+                <tr class="hover:bg-neutral-50/60 transition">
+                  <td class="py-5 px-6 font-semibold text-neutral-900 max-w-[200px]"><%= o.title %></td>
+                  <td class="py-5 px-6"><%= o.offerType %></td>
+                  <td class="py-5 px-6 capitalize"><%= o.targetAudience %></td>
+                  <td class="py-5 px-6 font-medium">
+                    <%= o.discountValue %><%= o.discountType === 'Percentage' ? '%' : ' ₹' %>
+                  </td>
+                  <td class="py-5 px-6 whitespace-nowrap">
+                    <%= new Date(o.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) %>
+                  </td>
+                  <td class="py-5 px-6 whitespace-nowrap">
+                    <%= new Date(o.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) %>
+                  </td>
+                  <td class="py-5 px-6">
+                    <span class="inline-flex items-center px-4 py-1 rounded-full text-xs font-medium <%= o.badgeClass %>">
+                      <%= o.computedStatus %>
+                    </span>
+                  </td>
+                  <td class="py-5 px-6 text-center">
+                    <div class="inline-flex items-center gap-3">
+                      <button 
+                        type="button" 
+                        onclick='openEditOfferModal(<%- JSON.stringify(o) %>)' 
+                        class="text-[#be9c74] hover:text-[#9c7b56] transition text-sm">
+                        <i class="fa-solid fa-pen"></i>
+                      </button>
+                      <form action="/admin/offers/delete/<%= o._id %>" method="POST" onsubmit="return confirm('Are you sure you want to delete this offer?');" class="inline">
+                        <button type="submit" class="text-rose-400 hover:text-rose-600 transition text-sm">
+                          <i class="fa-regular fa-trash-can"></i>
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              <% }) %>
+            <% } else { %>
+              <tr>
+                <td colspan="8" class="text-center py-12 text-neutral-400 font-medium">
+                  No promotional offers created yet.
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <% if (totalPages > 1) { %>
+        <div class="flex items-center justify-center gap-2">
+          <% if (currentPage > 1) { %>
+            <a href="/admin/offers?page=<%= currentPage - 1 %>&search=<%= search %>" class="w-8 h-8 flex items-center justify-center text-xs text-neutral-700 hover:bg-white rounded-lg">
+              <i class="fa-solid fa-chevron-left text-[10px]"></i>
+            </a>
+          <% } %>
+
+          <% for (let i = 1; i <= totalPages; i++) { %>
+            <a href="/admin/offers?page=<%= i %>&search=<%= search %>" class="w-8 h-8 flex items-center justify-center text-xs font-semibold rounded-lg <%= i === currentPage ? 'bg-[#caa579] text-white' : 'text-neutral-800 hover:bg-white' %>">
+              <%= i %>
+            </a>
+          <% } %>
+
+          <% if (currentPage < totalPages) { %>
+            <a href="/admin/offers?page=<%= currentPage + 1 %>&search=<%= search %>" class="w-8 h-8 flex items-center justify-center text-xs text-neutral-700 hover:bg-white rounded-lg">
+              <i class="fa-solid fa-chevron-right text-[10px]"></i>
+            </a>
+          <% } %>
+        </div>
+      <% } %>
+
+    </main>
+  </div>
+
+  <!-- ADD OFFER MODAL -->
+  <div id="addOfferModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="bg-[#fbf9f5] w-full max-w-2xl rounded-3xl p-8 sm:p-10 shadow-2xl relative border border-[#ede3d4]">
+      
+      <h2 class="text-xl font-bold text-neutral-900 mb-1">Add Offer</h2>
+      <p class="text-xs text-neutral-500 mb-6">Create and configure a new promotional offer.</p>
+
+      <form action="/admin/offers/add" method="POST" class="space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-xs text-neutral-600 mb-1.5 font-medium">Offer Title</label>
+            <input type="text" name="title" required placeholder="Enter offer title" class="w-full bg-[#f0e7db] border-0 rounded-xl px-4 py-2.5 text-xs text-neutral-800 focus:ring-1 focus:ring-[#caa579] placeholder:text-neutral-400"/>
+          </div>
+          <div>
+            <label class="block text-xs text-neutral-600 mb-1.5 font-medium">Discount Type</label>
+            <select name="discountType" class="w-full bg-[#f0e7db] border-0 rounded-xl px-4 py-2.5 text-xs text-neutral-800 focus:ring-1 focus:ring-[#caa579]">
+              <option value="Percentage">Percentage</option>
+              <option value="Fixed">Fixed Amount (₹)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-xs text-neutral-600 mb-1.5 font-medium">Start Date</label>
+            <input type="date" name="startDate" required class="w-full bg-[#f0e7db] border-0 rounded-xl px-4 py-2.5 text-xs text-neutral-800 focus:ring-1 focus:ring-[#caa579]"/>
+          </div>
+          <div>
+            <label class="block text-xs text-neutral-600 mb-1.5 font-medium">End Date</label>
+            <input type="date" name="endDate" required class="w-full bg-[#f0e7db] border-0 rounded-xl px-4 py-2.5 text-xs text-neutral-800 focus:ring-1 focus:ring-[#caa579]"/>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-xs text-neutral-600 mb-1.5 font-medium">Offer Type</label>
+            <select name="offerType" class="w-full bg-[#f0e7db] border-0 rounded-xl px-4 py-2.5 text-xs text-neutral-800 focus:ring-1 focus:ring-[#caa579]">
+              <option value="All product">All product</option>
+              <option value="Catogory">Catogory</option>
+              <option value="products">products</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-neutral-600 mb-1.5 font-medium">Select Target</label>
+            <select name="targetAudience" class="w-full bg-[#f0e7db] border-0 rounded-xl px-4 py-2.5 text-xs text-neutral-800 focus:ring-1 focus:ring-[#caa579]">
+              <option value="All customers">All customers</option>
+              <option value="first time buyers">first time buyers</option>
+              <option value="vip customer">vip customer</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 items-center">
+          <div>
+            <label class="block text-xs text-neutral-600 mb-1.5 font-medium">Discount Value</label>
+            <input type="number" step="0.01" name="discountValue" required placeholder="Enter discount value" class="w-full bg-[#f0e7db] border-0 rounded-xl px-4 py-2.5 text-xs text-neutral-800 focus:ring-1 focus:ring-[#caa579] placeholder:text-neutral-400"/>
+          </div>
+          <div>
+            <label class="block text-xs text-neutral-600 mb-1.5 font-medium">Status</label>
+            <div class="flex items-center justify-between bg-[#f0e7db] rounded-xl px-4 py-2">
+              <span class="text-xs text-neutral-500">Enable or disable offers</span>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" name="status" checked class="sr-only peer">
+                <div class="w-9 h-5 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#be9c74]"></div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-4">
+          <button type="button" onclick="closeAddOfferModal()" class="bg-[#484848] hover:bg-[#383838] text-white text-xs font-semibold px-6 py-2.5 rounded-xl transition">
+            CANCEL
+          </button>
+          <button type="submit" class="bg-[#be9c74] hover:bg-[#b08e67] text-white text-xs font-semibold px-6 py-2.5 rounded-xl transition shadow-sm">
+            ADD OFFER
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT OFFER MODAL -->
+  <div id="editOfferModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="bg-[#fbf9f5] w-full max-w-2xl rounded-3xl p-8 sm:p-10 shadow-2xl relative border border-[#ede3d4]">
+      
+      <h2 class="text-xl font-bold text-neutral-900 mb-1">Edit offer</h2>
+      <p class="text-xs text-neutral-500 mb-6">Create and configure a new promotional offer.</p>
+
+      <form id="editOfferForm" method="POST" class="space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-xs text-neutral-600 mb-1.5 font-medium">Offer Title</label>
+            <input type="text" id="edit_title" name="title" required class="w-full bg-[#f0e7db] border-0 rounded-xl px-4 py-2.5 text-xs text-neutral-800 focus:ring-1 focus:ring-[#caa579]"/>
+          </div>
+          <div>
+            <label class="block text-xs text-neutral-600 mb-1.5 font-medium">Discount Type</label>
+            <select id="edit_discountType" name="discountType" class="w-full bg-[#f0e7db] border-0 rounded-xl px-4 py-2.5 text-xs text-neutral-800 focus:ring-1 focus:ring-[#caa579]">
+              <option value="Percentage">Percentage</option>
+              <option value="Fixed">Fixed Amount (₹)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-xs text-neutral-600 mb-1.5 font-medium">Start Date</label>
+            <input type="date" id="edit_startDate" name="startDate" required class="w-full bg-[#f0e7db] border-0 rounded-xl px-4 py-2.5 text-xs text-neutral-800 focus:ring-1 focus:ring-[#caa579]"/>
+          </div>
+          <div>
+            <label class="block text-xs text-neutral-600 mb-1.5 font-medium">End Date</label>
+            <input type="date" id="edit_endDate" name="endDate" required class="w-full bg-[#f0e7db] border-0 rounded-xl px-4 py-2.5 text-xs text-neutral-800 focus:ring-1 focus:ring-[#caa579]"/>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-xs text-neutral-600 mb-1.5 font-medium">Offer Type</label>
+            <select id="edit_offerType" name="offerType" class="w-full bg-[#f0e7db] border-0 rounded-xl px-4 py-2.5 text-xs text-neutral-800 focus:ring-1 focus:ring-[#caa579]">
+              <option value="All product">All product</option>
+              <option value="Catogory">Catogory</option>
+              <option value="products">products</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-neutral-600 mb-1.5 font-medium">Select Target</label>
+            <select id="edit_targetAudience" name="targetAudience" class="w-full bg-[#f0e7db] border-0 rounded-xl px-4 py-2.5 text-xs text-neutral-800 focus:ring-1 focus:ring-[#caa579]">
+              <option value="All customers">All customers</option>
+              <option value="first time buyers">first time buyers</option>
+              <option value="vip customer">vip customer</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 items-center">
+          <div>
+            <label class="block text-xs text-neutral-600 mb-1.5 font-medium">Discount Value</label>
+            <input type="number" step="0.01" id="edit_discountValue" name="discountValue" required class="w-full bg-[#f0e7db] border-0 rounded-xl px-4 py-2.5 text-xs text-neutral-800 focus:ring-1 focus:ring-[#caa579]"/>
+          </div>
+          <div>
+            <label class="block text-xs text-neutral-600 mb-1.5 font-medium">Status</label>
+            <div class="flex items-center justify-between bg-[#f0e7db] rounded-xl px-4 py-2">
+              <span class="text-xs text-neutral-500">Enable or disable offers</span>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="edit_status" name="status" class="sr-only peer">
+                <div class="w-9 h-5 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#be9c74]"></div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-4">
+          <button type="button" onclick="closeEditOfferModal()" class="bg-[#484848] hover:bg-[#383838] text-white text-xs font-semibold px-6 py-2.5 rounded-xl transition">
+            CANCEL
+          </button>
+          <button type="submit" class="bg-[#be9c74] hover:bg-[#b08e67] text-white text-xs font-semibold px-6 py-2.5 rounded-xl transition shadow-sm">
+            ADD OFFER
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function openAddOfferModal() {
+      document.getElementById('addOfferModal').classList.remove('hidden');
+    }
+    function closeAddOfferModal() {
+      document.getElementById('addOfferModal').classList.add('hidden');
+    }
+
+    function openEditOfferModal(offer) {
+      document.getElementById('editOfferForm').action = '/admin/offers/edit/' + offer._id;
+      document.getElementById('edit_title').value = offer.title;
+      document.getElementById('edit_discountType').value = offer.discountType || 'Percentage';
+      document.getElementById('edit_discountValue').value = offer.discountValue;
+      document.getElementById('edit_startDate').value = new Date(offer.startDate).toISOString().split('T')[0];
+      document.getElementById('edit_endDate').value = new Date(offer.endDate).toISOString().split('T')[0];
+      document.getElementById('edit_offerType').value = offer.offerType || 'All product';
+      document.getElementById('edit_targetAudience').value = offer.targetAudience || 'All customers';
+      document.getElementById('edit_status').checked = !!offer.isActive;
+
+      document.getElementById('editOfferModal').classList.remove('hidden');
+    }
+    function closeEditOfferModal() {
+      document.getElementById('editOfferModal').classList.add('hidden');
+    }
+  </script>
+
+</body>
+</html>

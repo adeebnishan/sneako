@@ -148,7 +148,7 @@
                         Upload Product Images <span class="text-red-500">*</span>
                         <span class="text-[#707070] font-normal ml-1">(minimum 3 required)</span>
                     </label>
-                    <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp,image/jpg" multiple class="w-full bg-brand-input border-transparent rounded-md py-3 px-4 cursor-pointer">
+                    <input type="file" id="imageInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple class="w-full bg-brand-input border-transparent rounded-md py-3 px-4 cursor-pointer">
                     <div id="croppedPreviewContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mt-4"></div>
                 </div>
 
@@ -256,7 +256,7 @@
     // Initialize with one default row
     addVariantRow();
 
-    // ── IMAGE CROPPER LOGIC ────────────────────────────────────────────────
+    // ── IMAGE CROPPER LOGIC WITH STRICT EXTENSION/MIME FILTER ───────────────
     const imageInput        = document.getElementById('imageInput');
     const previewContainer  = document.getElementById('croppedPreviewContainer');
     const cropperModal      = document.getElementById('cropperModal');
@@ -270,16 +270,24 @@
     let queueIndex              = 0;
     let activeCropperInstance   = null;
 
+    const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+    const allowedExtensions = /\.(jpe?g|png|webp)$/i;
+
     imageInput.addEventListener('change', (e) => {
         const selectedFiles = Array.from(e.target.files);
         if (selectedFiles.length === 0) return;
 
-        const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
-        const invalidFile = selectedFiles.find(f => !validTypes.includes(f.type));
-        if (invalidFile) {
-            showValidationModal(`File "${invalidFile.name}" is not supported. Please upload JPG, PNG, or WEBP images only.`);
-            imageInput.value = "";
-            return;
+        // Verify every file selected
+        for (let file of selectedFiles) {
+            const hasValidExt = allowedExtensions.test(file.name);
+            const hasValidMime = allowedMimeTypes.includes(file.type);
+
+            if (!hasValidExt || !hasValidMime) {
+                e.target.value = '';
+                workingFileQueue = [];
+                showValidationModal(`File "${file.name}" is not a valid image format. Please select only JPG, PNG, or WEBP images.`);
+                return;
+            }
         }
 
         workingFileQueue = selectedFiles;

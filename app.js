@@ -63,13 +63,6 @@ app.use((err, req, res, next) => {
 
 
 
-
-
-
-
-
-
-
 // 8. Server Port
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
@@ -77,6 +70,12 @@ app.listen(PORT, () => {
     console.log(`🔗 User Side: http://localhost:${PORT}/signup`);
     console.log(`🔗 Admin Side: http://localhost:${PORT}/admin/login`);
 });
+
+
+
+
+
+
 
 
 

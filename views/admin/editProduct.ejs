@@ -103,7 +103,7 @@
 
         <input type="hidden" name="removedImages" id="removedImagesInput" value="[]">
 
-        <!-- Hidden data storage element to prevent script linting errors -->
+        <!-- Hidden data bridge -->
         <div id="productDataBridge"
              class="hidden"
              data-variants="<%= JSON.stringify(locals.product && locals.product.variants ? locals.product.variants : []) %>"
@@ -209,7 +209,7 @@
             <button type="button" class="bg-[#c19d70] hover:bg-[#b08d62] text-white/90 py-2 px-5 rounded-xl text-sm font-medium transition-colors shadow-sm">
               Upload Images
             </button>
-            <input type="file" id="hiddenFileInput" accept="image/jpeg,image/png,image/webp,image/jpg" multiple class="hidden">
+            <input type="file" id="hiddenFileInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple class="hidden">
           </div>
         </div>
 
@@ -291,7 +291,7 @@
     btn.closest('tr').remove();
   }
 
-  // Prepopulate variants through DOM bridge attributes (Zero linter errors)
+  // Prepopulate variants through DOM bridge attributes
   const bridge = document.getElementById('productDataBridge');
   let existingVariants = [];
   let existingSizes = [];
@@ -351,7 +351,7 @@
     }
   }
 
-  // ── IMAGE CROPPER PIPELINE ─────────────────────────────────────────────
+  // ── IMAGE CROPPER PIPELINE WITH STRICT EXTENSION/MIME FILTER ────────────
   const fileSelector  = document.getElementById('hiddenFileInput');
   const thumbArea     = document.getElementById('croppedThumbnailsArea');
   const cropModal     = document.getElementById('cropperModal');
@@ -366,16 +366,29 @@
   let cropperInstance     = null;
   let missingDatabaseImages = [];
 
+  const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+  const allowedExtensions = /\.(jpe?g|png|webp)$/i;
+
   fileSelector.addEventListener('change', function(e) {
     const filesChosen = Array.from(e.target.files);
     if (filesChosen.length === 0) return;
 
-    const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
-    const invalidFile = filesChosen.find(function(f) { return !validTypes.includes(f.type); });
-    if (invalidFile) {
-      Swal.fire({ icon: 'error', title: 'Invalid File', text: '"' + invalidFile.name + '" is not supported. Use JPG, PNG, or WEBP.', confirmButtonColor: '#c19d70' });
-      fileSelector.value = '';
-      return;
+    // Strict check on each selected file
+    for (let file of filesChosen) {
+      const hasValidExt = allowedExtensions.test(file.name);
+      const hasValidMime = allowedMimeTypes.includes(file.type);
+
+      if (!hasValidExt || !hasValidMime) {
+        Swal.fire({ 
+          icon: 'error', 
+          title: 'Invalid File Format', 
+          text: `"${file.name}" is not a valid image format. Please select only JPG, PNG, or WEBP images.`, 
+          confirmButtonColor: '#c19d70' 
+        });
+        fileSelector.value = '';
+        executionQueue = [];
+        return;
+      }
     }
 
     executionQueue  = filesChosen;

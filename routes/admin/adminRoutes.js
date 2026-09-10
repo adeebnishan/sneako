@@ -5,6 +5,8 @@ const categoryController = require('../../controllers/admin/categoryController')
 const adminAuth = require('../../middleware/adminAuth');
 const productController = require('../../controllers/admin/productController');
 const orderController = require('../../controllers/admin/orderController');
+const couponController = require('../../controllers/admin/couponController');
+const offerController = require('../../controllers/admin/offerController');
 const upload = require('../../config/multer');
 
 // --- 1. ADMIN LOGIN ---
@@ -50,7 +52,25 @@ router.get('/orders/export-csv', adminAuth, orderController.exportOrdersCSV);
 router.get('/orders/:id', adminAuth, orderController.loadOrderDetails);
 router.post('/orders/update-status', adminAuth, orderController.updateOrderStatus);
 
-// --- 10. LOGOUT ---
+// --- 10. COUPON MANAGEMENT ---
+router.get('/coupons', adminAuth, couponController.loadCoupons);
+router.get('/coupons/add', adminAuth, couponController.loadAddCoupon);
+router.post('/coupons/add', adminAuth, couponController.addCoupon);
+router.get('/coupons/edit/:id', adminAuth, couponController.loadEditCoupon);
+router.post('/coupons/edit/:id', adminAuth, couponController.updateCoupon);
+router.post('/coupons/delete/:id', adminAuth, couponController.deleteCoupon);
+
+// --- 11. OFFERS MANAGEMENT ---
+router.get('/offers', adminAuth, offerController.loadOffers);
+router.post('/offers/add', adminAuth, offerController.addOffer);
+router.post('/offers/edit/:id', adminAuth, offerController.updateOffer);
+router.post('/offers/delete/:id', adminAuth, offerController.deleteOffer);
+
+// --- 12. ADMIN SETTINGS (PROFILE) ---
+router.get('/settings', adminAuth, adminController.loadSettings);
+router.post('/settings', adminAuth, adminController.updateSettings);
+
+// --- 13. LOGOUT ---
 router.get('/logout', adminController.adminLogout);
 
 module.exports = router;

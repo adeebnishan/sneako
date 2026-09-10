@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Return Confirmation - SNEAKO</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              topbar: '#202020',
+              bg: '#FBF9F4',
+              espresso: '#242424',
+              footer: '#4A3B2C',
+              footerMuted: '#B8A490',
+              beigeIcon: '#F1EBE1',
+              tanStroke: '#8F755A',
+              borderPill: '#C4B5A5'
+            }
+          },
+          fontFamily: {
+            serif: ['Georgia', 'Cambria', '"Times New Roman"', 'serif'],
+            sans: ['system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style data-purpose="custom-styling">
+    .card-shadow {
+      box-shadow: 0 10px 30px -4px rgba(180, 160, 140, 0.12), 0 4px 12px -2px rgba(180, 160, 140, 0.08);
+    }
+  </style>
+</head>
+<body class="bg-[#FAF7F2] text-[#222222] min-h-screen flex flex-col font-sans antialiased">
+<!-- BEGIN: MainHeader -->
+<header class="w-full bg-[#1F1F1F] py-4 flex items-center justify-center">
+  <a href="/home" class="text-white font-serif text-[1.45rem] font-medium tracking-[0.22em] uppercase select-none">
+    SNEAKO
+  </a>
+</header>
+<!-- END: MainHeader -->
+
+<!-- BEGIN: MainContent -->
+<main class="flex-grow flex flex-col items-center px-4 sm:px-6 pt-12 pb-16">
+  <!-- Page Title -->
+  <h2 class="text-3xl sm:text-[2.6rem] font-serif font-normal text-[#3A322D] text-center mb-10 tracking-tight">
+    Return Confirmation
+  </h2>
+
+  <%
+    const firstItem = order && order.items && order.items.length > 0 ? order.items[0] : null;
+    const formattedPickupDate = (order.returnDetails && order.returnDetails.pickupDate)
+      ? new Date(order.returnDetails.pickupDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+      : new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  %>
+
+  <!-- Confirmation Details Card -->
+  <div class="w-full max-w-[760px] bg-white rounded-2xl sm:rounded-3xl p-8 sm:p-11 card-shadow flex flex-col md:flex-row gap-7 sm:gap-9 items-start border border-[#F3EFE9]" data-purpose="confirmation-card">
+    <!-- Checkmark Icon Circle -->
+    <div class="flex-shrink-0">
+      <div class="w-20 h-20 sm:w-[5.75rem] sm:h-[5.75rem] rounded-full bg-[#F3ECE1] flex items-center justify-center text-[#9C7F5F]">
+        <svg class="w-9 h-9 sm:w-11 sm:h-11 stroke-[1.4]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </div>
+    </div>
+    <!-- Order & Return Details Content -->
+    <div class="flex-1 flex flex-col pt-1">
+      <h3 class="text-xl sm:text-[1.42rem] font-semibold text-[#2D2A26] mb-5 tracking-tight">
+        Return Request Submitted Successfully!
+      </h3>
+      <!-- Metadata List -->
+      <dl class="space-y-2.5 text-[0.93rem] sm:text-[0.95rem] text-[#333333] mb-6">
+        <div class="flex flex-wrap sm:flex-nowrap">
+          <dt class="font-bold text-[#1F1E1D] w-48 shrink-0">Product:</dt>
+          <dd class="text-[#36322E]"><%= firstItem ? firstItem.name : 'Sneakers' %></dd>
+        </div>
+        <div class="flex flex-wrap sm:flex-nowrap">
+          <dt class="font-bold text-[#1F1E1D] w-48 shrink-0">Category:</dt>
+          <dd class="text-[#36322E]">Footwear</dd>
+        </div>
+        <div class="flex flex-wrap sm:flex-nowrap">
+          <dt class="font-bold text-[#1F1E1D] w-48 shrink-0">Return Type:</dt>
+          <dd class="text-[#36322E]">Refund</dd>
+        </div>
+        <div class="flex flex-wrap sm:flex-nowrap">
+          <dt class="font-bold text-[#1F1E1D] w-48 shrink-0">Return Reason:</dt>
+          <dd class="text-[#36322E]"><%= (order.returnDetails && order.returnDetails.reason) || 'Standard Return' %></dd>
+        </div>
+        <div class="flex flex-wrap sm:flex-nowrap">
+          <dt class="font-bold text-[#1F1E1D] w-48 shrink-0">Expected Pickup Date:</dt>
+          <dd class="text-[#36322E]"><%= formattedPickupDate %></dd>
+        </div>
+      </dl>
+      <!-- Order ID Pill Badge -->
+      <div class="inline-flex self-start border border-[#BFAFA2] rounded-full px-4 py-1.5 text-xs sm:text-[0.83rem] text-[#423C36]">
+        Order ID: #ORD-<%= order._id.toString().slice(-6).toUpperCase() %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Informational Note Below Card -->
+  <p class="text-center text-[#3B342F] text-[0.93rem] sm:text-[0.95rem] mt-10 mb-7">
+    Refund will be processed after product pickup.
+  </p>
+
+  <!-- Action Buttons -->
+  <div class="flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-10 w-full">
+    <a class="w-full sm:w-auto inline-flex items-center justify-center px-8 py-3.5 bg-[#252525] hover:bg-[#151515] text-white text-sm sm:text-[0.94rem] font-semibold rounded-lg transition-colors duration-150 shadow-sm" href="/orders/return-details/<%= order._id %>">
+      View Return Status
+    </a>
+    <a class="w-full sm:w-auto inline-flex items-center justify-center text-[#3E342B] hover:text-[#111111] text-sm sm:text-[0.94rem] font-bold transition-colors duration-150" href="/shop">
+      Continue Shopping
+    </a>
+  </div>
+</main>
+<!-- END: MainContent -->
+
+<!-- BEGIN: MainFooter -->
+<footer class="w-full bg-[#46382B] text-white pt-14 pb-8 mt-auto">
+  <div class="max-w-5xl mx-auto px-6 sm:px-10">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-8 mb-14 text-[0.95rem]">
+      <div>
+        <h4 class="font-bold text-white text-[1.05rem] mb-4">About</h4>
+        <ul class="space-y-2">
+          <li><a class="text-[#C5B7A9] hover:text-white transition-colors" href="#">Learn More</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-bold text-white text-[1.05rem] mb-4">Shop</h4>
+        <ul class="space-y-2">
+          <li><a class="text-[#C5B7A9] hover:text-white transition-colors" href="/shop">View Collections</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-bold text-white text-[1.05rem] mb-4">Contact</h4>
+        <ul class="space-y-2">
+          <li><a class="text-[#C5B7A9] hover:text-white transition-colors" href="#">Get in Touch</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-bold text-white text-[1.05rem] mb-4">Follow Us</h4>
+        <div class="flex items-center space-x-4">
+          <a class="text-white hover:text-[#D5C7B8] transition-colors" href="#"><i class="fa-brands fa-facebook"></i></a>
+          <a class="text-white hover:text-[#D5C7B8] transition-colors" href="#"><i class="fa-brands fa-instagram"></i></a>
+          <a class="text-white hover:text-[#D5C7B8] transition-colors" href="#"><i class="fa-brands fa-twitter"></i></a>
+        </div>
+      </div>
+    </div>
+    <div class="text-center pt-2">
+      <p class="text-xs sm:text-[0.84rem] text-[#B5A492]">
+        © 2026 Sneako. All rights reserved.
+      </p>
+    </div>
+  </div>
+</footer>
+<!-- END: MainFooter -->
+</body>
+</html>

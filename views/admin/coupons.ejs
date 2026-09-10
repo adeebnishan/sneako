@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Admin - Coupons</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+  <style>
+    body { background-color: #fbf9f6; }
+    .nav-active { background-color: #f1ede6; font-weight: 600; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans text-neutral-800 antialiased">
+
+  <!-- Top bar -->
+  <header class="bg-[#eac4c4] px-8 py-4 flex items-center shadow-sm">
+    <div class="flex items-center gap-2">
+      <span class="text-xl font-bold tracking-tight text-[#3b2d2d]">Sneako</span>
+      <span class="text-xl font-bold tracking-tight text-[#3b2d2d]">Admin</span>
+    </div>
+  </header>
+
+  <div class="flex flex-1">
+    <!-- Sidebar -->
+    <aside class="w-64 bg-white border-r border-[#eee9e0] p-6 flex flex-col justify-between shrink-0">
+      <nav class="space-y-1.5 text-xs">
+        <a href="/admin/dashboard" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-600 hover:bg-[#f6f2ec] transition">
+          <i class="fa-solid fa-house w-4"></i> Dashboard
+        </a>
+        <a href="/admin/products" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-600 hover:bg-[#f6f2ec] transition">
+          <i class="fa-solid fa-box-archive w-4"></i> Products
+        </a>
+        <a href="/admin/orders" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-600 hover:bg-[#f6f2ec] transition">
+          <i class="fa-solid fa-cube w-4"></i> Orders
+        </a>
+        <a href="/admin/customers" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-600 hover:bg-[#f6f2ec] transition">
+          <i class="fa-solid fa-users w-4"></i> Customers
+        </a>
+        <a href="/admin/analytics" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-600 hover:bg-[#f6f2ec] transition">
+          <i class="fa-solid fa-chart-simple w-4"></i> Analytics
+        </a>
+        <a href="/admin/coupons" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-900 nav-active transition">
+          <i class="fa-solid fa-ticket w-4"></i> Coupons
+        </a>
+        <a href="/admin/banner" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-600 hover:bg-[#f6f2ec] transition">
+          <i class="fa-regular fa-image w-4"></i> Banner
+        </a>
+        <a href="/admin/offers" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-600 hover:bg-[#f6f2ec] transition">
+          <i class="fa-solid fa-tag w-4"></i> Offers
+        </a>
+        <a href="/admin/settings" class="flex items-center gap-3 px-4 py-3 rounded-lg text-neutral-600 hover:bg-[#f6f2ec] transition">
+          <i class="fa-solid fa-gear w-4"></i> Settings
+        </a>
+      </nav>
+
+      <div>
+        <a href="/admin/logout" class="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-[#e5b3b3] hover:bg-[#dc9f9f] text-white text-xs font-semibold transition">
+          <i class="fa-solid fa-right-from-bracket"></i> Logout
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-8 lg:p-12 overflow-y-auto">
+      
+      <!-- Top Title & Add Coupon Button -->
+      <div class="flex items-center justify-between mb-8">
+        <div>
+          <h1 class="text-2xl font-bold text-neutral-900">Coupons</h1>
+          <p class="text-xs text-neutral-500 mt-0.5">Manage your coupons and promotions.</p>
+        </div>
+        <a href="/admin/coupons/add" class="inline-flex items-center gap-2 bg-[#e5b3b3] hover:bg-[#dc9f9f] text-white text-xs font-semibold px-5 py-2.5 rounded-lg transition shadow-sm">
+          <i class="fa-solid fa-plus text-[10px]"></i> Add Coupon
+        </a>
+      </div>
+
+      <!-- Search & Filters -->
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <form method="GET" action="/admin/coupons" class="relative w-full sm:w-96">
+          <input 
+            type="text" 
+            name="search" 
+            value="<%= search %>" 
+            placeholder="Search coupons..." 
+            class="w-full bg-white border border-[#eae3d5] rounded-lg py-2.5 pl-4 pr-10 text-xs focus:ring-1 focus:ring-[#e5b3b3] focus:border-[#e5b3b3]"
+          />
+        </form>
+
+        <div class="flex items-center gap-3">
+          <a href="/admin/coupons?status=active" class="text-xs font-medium px-4 py-2 bg-white border border-[#eae3d5] rounded-lg hover:bg-neutral-50 text-neutral-700">
+            Active <i class="fa-solid fa-chevron-down text-[10px] ml-1 text-neutral-400"></i>
+          </a>
+          <a href="/admin/coupons?status=expired" class="text-xs font-medium px-4 py-2 bg-white border border-[#eae3d5] rounded-lg hover:bg-neutral-50 text-neutral-700">
+            Expired <i class="fa-solid fa-chevron-down text-[10px] ml-1 text-neutral-400"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Coupons Table -->
+      <div class="bg-white rounded-xl shadow-sm border border-[#ece4d8] overflow-hidden mb-8">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[#eac4c4] text-white font-semibold">
+            <tr>
+              <th class="py-3.5 px-5">Coupon Name</th>
+              <th class="py-3.5 px-5">Discount Value</th>
+              <th class="py-3.5 px-5">Min Order Value</th>
+              <th class="py-3.5 px-5">Type</th>
+              <th class="py-3.5 px-5">Max Discount</th>
+              <th class="py-3.5 px-5">Coupon Code</th>
+              <th class="py-3.5 px-5 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#f7f3ec] text-neutral-700">
+            <% if (coupons && coupons.length > 0) { %>
+              <% coupons.forEach(c => { %>
+                <tr class="hover:bg-[#fbf9f6] transition">
+                  <td class="py-4 px-5 font-semibold text-neutral-900"><%= c.name %></td>
+                  <td class="py-4 px-5">
+                    <%= c.discountType === 'Percentage' ? c.discountValue + '%' : '₹' + c.discountValue %>
+                  </td>
+                  <td class="py-4 px-5">₹<%= c.minCartAmount %></td>
+                  <td class="py-4 px-5"><%= c.discountType %></td>
+                  <td class="py-4 px-5"><%= c.maxDiscountAmount ? '₹' + c.maxDiscountAmount : 'No Cap' %></td>
+                  <td class="py-4 px-5 font-mono font-bold tracking-wider text-neutral-900"><%= c.code %></td>
+                  <td class="py-4 px-5 text-right">
+                    <a href="/admin/coupons/edit/<%= c._id %>" class="font-bold text-neutral-900 hover:text-black uppercase tracking-wider text-[11px]">
+                      EDIT
+                    </a>
+                  </td>
+                </tr>
+              <% }) %>
+            <% } else { %>
+              <tr>
+                <td colspan="7" class="text-center py-10 text-neutral-400">
+                  No coupons found.
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <% if (totalPages > 1) { %>
+        <div class="flex items-center justify-center gap-2">
+          <% if (currentPage > 1) { %>
+            <a href="/admin/coupons?page=<%= currentPage - 1 %>&search=<%= search %>&status=<%= statusFilter %>" class="w-8 h-8 flex items-center justify-center text-xs text-neutral-600 hover:bg-white rounded border border-[#eae3d5]">
+              <i class="fa-solid fa-chevron-left text-[10px]"></i>
+            </a>
+          <% } %>
+
+          <% for (let i = 1; i <= totalPages; i++) { %>
+            <a href="/admin/coupons?page=<%= i %>&search=<%= search %>&status=<%= statusFilter %>" class="w-8 h-8 flex items-center justify-center text-xs font-semibold rounded <%= i === currentPage ? 'bg-[#e5b3b3] text-white' : 'bg-white text-neutral-700 border border-[#eae3d5]' %>">
+              <%= i %>
+            </a>
+          <% } %>
+
+          <% if (currentPage < totalPages) { %>
+            <a href="/admin/coupons?page=<%= currentPage + 1 %>&search=<%= search %>&status=<%= statusFilter %>" class="w-8 h-8 flex items-center justify-center text-xs text-neutral-600 hover:bg-white rounded border border-[#eae3d5]">
+              <i class="fa-solid fa-chevron-right text-[10px]"></i>
+            </a>
+          <% } %>
+        </div>
+      <% } %>
+
+    </main>
+  </div>
+</body>
+</html>

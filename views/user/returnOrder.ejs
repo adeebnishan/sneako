@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Return Your Product - SNEAKO</title>
+  <!-- Tailwind CSS v3 with forms and container queries -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              dark: '#3f3024',
+              accent: '#be8c53',
+              buttonBg: '#212121',
+              softBg: '#f7f5f0',
+              creamCard: '#f9f6f0',
+              borderLight: '#e4dcce'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style data-purpose="base-styling">
+    body {
+      background-color: #f7f5f0;
+      color: #1f1f1f;
+      -webkit-font-smoothing: antialiased;
+    }
+  </style>
+  <style data-purpose="form-controls">
+    .clean-input {
+      background-color: transparent !important;
+      border: none !important;
+      border-bottom: 1px solid #e7e2d9 !important;
+      padding-left: 0.25rem !important;
+      padding-right: 0.25rem !important;
+      border-radius: 0 !important;
+    }
+    .clean-input:focus {
+      outline: none !important;
+      box-shadow: none !important;
+      border-bottom-color: #3f3024 !important;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+      opacity: 0.6;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans">
+<!-- BEGIN: MainHeader -->
+<header class="bg-[#483726] text-white px-8 py-3 w-full shadow-sm">
+  <div class="max-w-[1400px] mx-auto flex items-center justify-between">
+    <!-- Left side: Logo & Navigation -->
+    <div class="flex items-center space-x-10">
+      <a class="text-xl font-bold tracking-wider uppercase text-white hover:opacity-90" href="/home">
+        SNEAKO
+      </a>
+      <nav class="hidden md:flex items-center space-x-7 text-xs font-medium tracking-normal text-[#d9cebe]">
+        <a class="hover:text-white transition-colors" href="/shop">Men's Collection</a>
+        <a class="hover:text-white transition-colors" href="/shop">Women's Collection</a>
+        <a class="hover:text-white transition-colors" href="/shop">Kids Collection</a>
+      </nav>
+    </div>
+    <!-- Right side: Search bar & User icons -->
+    <div class="flex items-center space-x-6">
+      <div class="relative w-60">
+        <input class="w-full bg-white text-gray-800 text-xs rounded-full pl-4 pr-9 py-1.5 border-none focus:outline-none focus:ring-1 focus:ring-[#be8c53] placeholder-gray-400 h-8" placeholder="Search..." type="text"/>
+        <span class="absolute right-3 top-2 text-gray-500 pointer-events-none">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+          </svg>
+        </span>
+      </div>
+      <a aria-label="Wishlist" class="text-white hover:text-gray-200 transition-colors" href="/wishlist">
+        <svg class="w-5 h-5 stroke-current fill-none" stroke-width="1.8" viewBox="0 0 24 24">
+          <path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </a>
+      <a aria-label="Cart" class="text-white hover:text-gray-200 transition-colors" href="/cart">
+        <svg class="w-5 h-5 stroke-current fill-none" stroke-width="1.8" viewBox="0 0 24 24">
+          <path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </a>
+      <a aria-label="Account" class="text-white hover:text-gray-200 transition-colors" href="/profile">
+        <svg class="w-5 h-5 stroke-current fill-none" stroke-width="1.8" viewBox="0 0 24 24">
+          <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </a>
+    </div>
+  </div>
+</header>
+<!-- END: MainHeader -->
+
+<!-- BEGIN: MainContent -->
+<main class="flex-grow py-12 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-[820px] mx-auto">
+    <!-- Page Title & Instructions -->
+    <section class="mb-8" data-purpose="page-intro">
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-[#3a2d21] tracking-tight mb-4">
+        Return Your Product
+      </h1>
+      <p class="text-xs sm:text-sm text-[#4a4138] leading-relaxed max-w-2xl">
+        We accept returns within 30 days of purchase. Please ensure the item is unused and in its original packaging. Fill out the form below to initiate your return request.
+      </p>
+    </section>
+
+    <%
+      const firstItem = order && order.items && order.items.length > 0 ? order.items[0] : null;
+      let imgPath = 'https://via.placeholder.com/150';
+      if (firstItem) {
+        if (firstItem.image) {
+          imgPath = '/uploads/products/' + firstItem.image;
+        } else if (firstItem.productId && firstItem.productId.images && firstItem.productId.images.length > 0) {
+          imgPath = '/uploads/products/' + firstItem.productId.images[0];
+        }
+      }
+      const fullDefaultAddress = order.shippingAddress 
+        ? `${order.shippingAddress.fullName}, ${order.shippingAddress.addressLine1}${order.shippingAddress.addressLine2 ? ', ' + order.shippingAddress.addressLine2 : ''}, ${order.shippingAddress.city}, ${order.shippingAddress.state} - ${order.shippingAddress.pincode} (Phone: ${order.shippingAddress.phone})`
+        : '';
+    %>
+
+    <!-- BEGIN: OrderSummaryCard -->
+    <section class="bg-white rounded-xl shadow-[0_4px_16px_rgba(0,0,0,0.03)] border border-[#ece8df] p-7 mb-7" data-purpose="order-summary">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div class="space-y-3">
+          <h2 class="text-lg font-bold text-[#32261b]">
+            Order Summary
+          </h2>
+          <div class="text-xs text-gray-500 font-medium">
+            <span class="text-gray-900 font-bold">Order ID:</span>  #ORD-<%= order._id.toString().slice(-6).toUpperCase() %>
+          </div>
+          <div class="text-sm font-bold text-gray-900">
+            <%= firstItem ? firstItem.name : 'Sneaker Purchase' %>
+            <% if (order.items && order.items.length > 1) { %>
+              <span class="text-xs text-stone-500 font-normal">(and <%= order.items.length - 1 %> more)</span>
+            <% } %>
+          </div>
+          <div class="text-lg font-bold text-[#c2914b]">
+            ₹<%= order.totalAmount %>
+          </div>
+        </div>
+        <!-- Product Image Thumbnail -->
+        <div class="flex-shrink-0">
+          <div class="w-32 h-28 sm:w-36 sm:h-32 rounded-xl overflow-hidden bg-gray-50 border border-gray-100 flex items-center justify-center p-2 shadow-inner">
+            <img alt="<%= firstItem ? firstItem.name : 'Product' %>" class="w-full h-full object-contain mix-blend-multiply" src="<%= imgPath %>"/>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- END: OrderSummaryCard -->
+
+    <!-- BEGIN: ReturnForm -->
+    <section class="bg-white rounded-xl shadow-[0_4px_16px_rgba(0,0,0,0.03)] border border-[#ece8df] p-8 sm:p-10 mb-16" data-purpose="return-form-card">
+      <form action="/orders/return/<%= order._id %>" class="space-y-9" method="POST">
+        <!-- Section 1: Return Details -->
+        <div>
+          <h2 class="text-xl font-bold text-[#2d2218] mb-7">
+            Return Details
+          </h2>
+          <!-- Reason for Return -->
+          <div class="mb-7">
+            <label class="block text-xs font-bold text-gray-900 mb-2" for="return-reason">
+              Reason for Return
+            </label>
+            <div class="relative">
+              <select class="w-full text-sm text-gray-700 bg-transparent border-none border-b border-gray-200 pb-2.5 pt-1 pl-0 focus:ring-0 focus:border-[#3f3024] cursor-pointer appearance-none" id="return-reason" name="return_reason" required>
+                <option disabled="" selected="" value="">Select a reason</option>
+                <option value="Item defective or damaged">Item defective or damaged</option>
+                <option value="Item does not match description">Item does not match description</option>
+                <option value="Received wrong item or size">Received wrong item or size</option>
+                <option value="Changed my mind">Changed my mind</option>
+                <option value="Other">Other</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-1 text-gray-500">
+                <svg class="h-4 w-4 fill-none stroke-current" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <!-- Additional Comments -->
+          <div>
+            <label class="block text-xs font-bold text-gray-900 mb-2" for="additional-comments">
+              Additional Comments (Optional)
+            </label>
+            <textarea class="w-full text-sm text-gray-700 placeholder-gray-400 bg-transparent border-none border-b border-gray-200 pb-2 pt-1 pl-0 focus:ring-0 focus:border-[#3f3024] resize-y" id="additional-comments" name="additional_comments" placeholder="Please provide any additional details..." rows="4"></textarea>
+          </div>
+        </div>
+
+        <!-- Section 2: Pickup & Refund Details -->
+        <div class="pt-2">
+          <h2 class="text-xl font-bold text-[#2d2218] mb-7">
+            Pickup &amp; Refund Details
+          </h2>
+          <!-- Pickup Address -->
+          <div class="mb-7">
+            <label class="block text-xs font-bold text-gray-900 mb-2" for="pickup-address">
+              Pickup Address
+            </label>
+            <input class="w-full text-sm text-gray-700 placeholder-gray-400 bg-transparent border-none border-b border-gray-200 pb-2.5 pt-1 pl-0 focus:ring-0 focus:border-[#3f3024]" id="pickup-address" name="pickup_address" value="<%= fullDefaultAddress %>" placeholder="Enter your pickup address..." type="text" required/>
+          </div>
+          <!-- Preferred Pickup Date -->
+          <div class="mb-7">
+            <label class="block text-xs font-bold text-gray-900 mb-2" for="pickup-date">
+              Preferred Pickup Date
+            </label>
+            <div class="relative">
+              <input class="w-full text-sm text-gray-700 placeholder-gray-400 bg-transparent border-none border-b border-gray-200 pb-2.5 pt-1 pl-0 focus:ring-0 focus:border-[#3f3024] pr-8" id="pickup-date" name="pickup_date" type="date" required/>
+            </div>
+          </div>
+          <!-- Refund Mode -->
+          <div class="mb-9">
+            <label class="block text-xs font-bold text-gray-900 mb-2" for="refund-mode">
+              Refund Mode
+            </label>
+            <div class="relative">
+              <select class="w-full text-sm text-gray-700 bg-transparent border-none border-b border-gray-200 pb-2.5 pt-1 pl-0 focus:ring-0 focus:border-[#3f3024] cursor-pointer appearance-none" id="refund-mode" name="refund_mode" required>
+                <option disabled="" selected="" value="">Select refund mode</option>
+                <option value="Original Payment Method">Original Payment Method (<%= order.paymentMethod %>)</option>
+                <option value="Store Credit / Wallet">Store Credit / Wallet</option>
+                <option value="Direct Bank Transfer">Direct Bank Transfer</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-1 text-gray-500">
+                <svg class="h-4 w-4 fill-none stroke-current" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+          <button class="w-full py-3.5 px-4 bg-[#212121] hover:bg-black text-white text-xs font-bold rounded-lg tracking-wide transition-colors duration-150 text-center shadow-sm" type="submit">
+            Submit Return Request
+          </button>
+          <a href="/orders/<%= order._id %>" class="w-full py-3.5 px-4 bg-[#f8f6f0] hover:bg-[#ede9de] text-[#2d2218] border border-[#dacdb9] text-xs font-bold rounded-lg tracking-wide transition-colors duration-150 text-center block">
+            Cancel
+          </a>
+        </div>
+      </form>
+    </section>
+    <!-- END: ReturnForm -->
+  </div>
+</main>
+<!-- END: MainContent -->
+</body>
+</html>

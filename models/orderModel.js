@@ -20,10 +20,23 @@ const orderSchema = new mongoose.Schema({
         pincode: { type: String, required: true },
         addressType: { type: String }
     },
-    paymentMethod: { type: String, required: true, enum: ['COD', 'Razorpay'] },
-    paymentStatus: { type: String, default: 'Pending', enum: ['Pending', 'Completed', 'Failed', 'Refunded'] },
+    paymentMethod: { type: String, required: true, enum: ['COD', 'Razorpay', 'Wallet'] },
+    paymentStatus: { type: String, default: 'Pending', enum: ['Pending', 'Paid', 'Completed', 'Failed', 'Refunded'] },
     totalAmount: { type: Number, required: true },
-    orderStatus: { type: String, default: 'Pending', enum: ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'] },
+    couponCode: { type: String, default: null },
+    couponDiscount: { type: Number, default: 0 },
+    orderStatus: { 
+        type: String, 
+        default: 'Pending', 
+        enum: ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Return Requested', 'Returned'] 
+    },
+    returnDetails: {
+        reason: { type: String },
+        comments: { type: String },
+        pickupAddress: { type: String },
+        pickupDate: { type: Date },
+        refundMode: { type: String }
+    },
     razorpayOrderId: { type: String },
     razorpayPaymentId: { type: String }
 }, { timestamps: true });
